@@ -34,12 +34,13 @@ var phone_panel: Panel
 var phone_button: Button
 var active_order: int = -1
 var camera_yaw := 0.0
-var camera_pitch := -19.0
+var camera_pitch := -22.0
 var camera_follow_initialized := false
 var truck_steer_visual := 0.0
 var steering_input_smooth := 0.0
 var touch_control_buttons: Dictionary = {}
 var active_touch_actions: Dictionary = {}
+var touch_button_normal_styles: Dictionary = {}
 var rolling_wheels: Array[Node3D] = []
 var speed_gauge: Control
 
@@ -76,11 +77,19 @@ func _input(event: InputEvent) -> void:
                 if is_instance_valid(control) and control.get_global_rect().has_point(touch.position):
                     active_touch_actions[touch.index] = action
                     Input.action_press(action)
+                    _set_touch_button_visual(action, true)
                     break
         elif active_touch_actions.has(touch.index):
             var action: String = active_touch_actions[touch.index]
             Input.action_release(action)
             active_touch_actions.erase(touch.index)
+            var still_held := false
+            for held_action in active_touch_actions.values():
+                if held_action == action:
+                    still_held = true
+                    break
+            if not still_held:
+                _set_touch_button_visual(action, false)
 
 func _unhandled_input(event: InputEvent) -> void:
     if camera == null:
@@ -113,24 +122,28 @@ func _is_camera_drag_allowed(point: Vector2, viewport_size: Vector2) -> bool:
 func _physics_process(delta: float) -> void:
     if truck == null:
         return
-    var throttle := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
+    var accelerator := Input.get_action_strength("accelerate")
+    var brake := Input.get_action_strength("brake")
     var steering := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
-    var engine_force := 0.0
-    if fuel > 0.0 and throttle > 0.0:
-        engine_force = 10.5
-    elif throttle < 0.0:
-        engine_force = 22.0
-    if throttle > 0.0:
-        speed = move_toward(speed, 29.0, engine_force * delta)
-    elif throttle < 0.0:
-        speed = move_toward(speed, 0.0, engine_force * delta)
+    # Brake first stops forward motion; once stopped it engages reverse.
+    if accelerator > 0.0:
+        if speed < 0.0:
+            speed = move_toward(speed, 0.0, 15.0 * delta)
+        elif fuel > 0.0:
+            speed = move_toward(speed, 29.0, 10.5 * delta)
+    elif brake > 0.0:
+        if speed > 0.0:
+            speed = move_toward(speed, 0.0, 22.0 * delta)
+        elif fuel > 0.0:
+            speed = move_toward(speed, -8.0, 5.5 * delta)
     else:
         speed = move_toward(speed, 0.0, 1.1 * delta)
     # Smooth steering input and progressive steering response at low/high speed.
     steering_input_smooth = move_toward(steering_input_smooth, steering, (4.2 if absf(steering) > 0.01 else 3.0) * delta)
     var steering_authority := clampf(absf(speed) / 3.5, 0.18, 1.0)
     var turn_rate := 0.48 * steering_authority
-    truck.rotate_y(-steering_input_smooth * turn_rate * delta)
+    var travel_direction := -1.0 if speed < -0.15 else 1.0
+    truck.rotate_y(-steering_input_smooth * turn_rate * travel_direction * delta)
     truck_steer_visual = lerpf(truck_steer_visual, steering_input_smooth * steering_authority, 1.0 - exp(-5.0 * delta))
     truck.rotation.z = lerpf(truck.rotation.z, -truck_steer_visual * 0.055, delta * 2.8)
     truck.rotation.x = lerpf(truck.rotation.x, clampf(-speed * 0.0014, -0.035, 0.035), delta * 2.0)
@@ -474,12 +487,25 @@ func _make_truck() -> void:
     _truck_box("WiperLeft", Vector3(-0.52, 0.99, -2.91), Vector3(0.78, 0.035, 0.035), dark)
     _truck_box("WiperRight", Vector3(0.52, 0.99, -2.91), Vector3(0.78, 0.035, 0.035), dark)
 
+    # Additional cab detailing: roof marker lamps, door seams, handles and steps.
+    for marker_x in [-0.92, -0.46, 0.0, 0.46, 0.92]:
+        _truck_box("RoofMarkerHousing", Vector3(marker_x, 2.23, -2.78), Vector3(0.20, 0.10, 0.10), dark)
+        _truck_box("RoofMarkerLens", Vector3(marker_x, 2.24, -2.84), Vector3(0.12, 0.055, 0.035), gold)
+    for side in [-1.0, 1.0]:
+        _truck_box("DoorSeamFront", Vector3(side * 1.31, 0.92, -2.36), Vector3(0.035, 1.12, 0.035), dark)
+        _truck_box("DoorSeamRear", Vector3(side * 1.31, 0.92, -0.92), Vector3(0.035, 1.12, 0.035), dark)
+        _truck_box("SideMarker", Vector3(side * 1.34, 0.18, -0.65), Vector3(0.045, 0.12, 0.22), gold)
+        _truck_box("StepGrip", Vector3(side * 1.36, -0.405, -1.2), Vector3(0.40, 0.025, 0.52), dark)
+    _truck_box("FrontGrilleBadge", Vector3(0.0, 0.91, -3.225), Vector3(0.28, 0.11, 0.035), gold)
+    _truck_box("FrontTowPlate", Vector3(0.0, -0.12, -3.50), Vector3(0.62, 0.16, 0.035), dark)
+    _truck_box("RearLicensePlate", Vector3(0.0, 0.18, 3.145), Vector3(0.58, 0.22, 0.04), metal)
+
     camera = Camera3D.new()
     camera.name = "FollowCamera"
     camera.top_level = true
-    camera.position = truck.global_position + Vector3(0, 7.8, 15.0)
+    camera.position = truck.global_position + Vector3(0, 5.4, 10.2)
     camera.rotation_degrees = Vector3(camera_pitch, rad_to_deg(truck.rotation.y), 0)
-    camera.fov = 72.0
+    camera.fov = 66.0
     camera.current = true
     camera.far = 600.0
     truck.add_child(camera)
@@ -489,7 +515,7 @@ func _update_camera(delta: float) -> void:
     if camera == null or truck == null:
         return
     var yaw_world := truck.rotation.y + deg_to_rad(camera_yaw)
-    var follow_offset := Vector3(0.0, 7.8, 15.0).rotated(Vector3.UP, yaw_world)
+    var follow_offset := Vector3(0.0, 5.4, 10.2).rotated(Vector3.UP, yaw_world)
     var target_position := truck.global_position + follow_offset
     if not camera_follow_initialized:
         camera.global_position = target_position
@@ -727,8 +753,8 @@ func _make_hud() -> void:
 
     _touch_button("‹", Vector2(34, -142), "steer_left", true, Vector2(96, 96))
     _touch_button("›", Vector2(146, -142), "steer_right", true, Vector2(96, 96))
-    _touch_button("ГАЗ\n▲", Vector2(-178, -28), "accelerate", false, Vector2(150, 132))
-    _touch_button("ТОРМОЗ\n■", Vector2(-190, -185), "brake", false, Vector2(140, 112))
+    _touch_button("ГАЗ\n▲", Vector2(-178, -158), "accelerate", false, Vector2(142, 126))
+    _touch_button("ТОРМОЗ / НАЗАД\n▼", Vector2(-178, -300), "brake", false, Vector2(142, 122))
 
 func _ui_panel(position: Vector2, size: Vector2, color: Color, radius: int) -> Panel:
     var panel := Panel.new()
@@ -813,6 +839,7 @@ func _touch_button(caption: String, offset: Vector2, action: String, left_side: 
     button.focus_mode = Control.FOCUS_NONE
     button.mouse_filter = Control.MOUSE_FILTER_IGNORE
     touch_control_buttons[action] = button
+    touch_button_normal_styles[action] = normal_style
     button.button_down.connect(func():
         Input.action_press(action)
         var press_tween := create_tween()
@@ -824,6 +851,21 @@ func _touch_button(caption: String, offset: Vector2, action: String, left_side: 
         release_tween.tween_property(button, "scale", Vector2.ONE, 0.10)
     )
     ui_layer.add_child(button)
+
+func _set_touch_button_visual(action: String, pressed: bool) -> void:
+    if not touch_control_buttons.has(action):
+        return
+    var button: Button = touch_control_buttons[action]
+    if not is_instance_valid(button):
+        return
+    if pressed:
+        button.add_theme_stylebox_override("normal", button.get_theme_stylebox("pressed"))
+        var press_tween := create_tween()
+        press_tween.tween_property(button, "scale", Vector2(0.96, 0.96), 0.06)
+    else:
+        button.add_theme_stylebox_override("normal", touch_button_normal_styles[action])
+        var release_tween := create_tween()
+        release_tween.tween_property(button, "scale", Vector2.ONE, 0.09)
 
 func _box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
     var body := StaticBody3D.new()
