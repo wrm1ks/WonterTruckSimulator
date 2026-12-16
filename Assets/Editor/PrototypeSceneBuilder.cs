@@ -37,7 +37,7 @@ public static class PrototypeSceneBuilder
         CreateBlock("Delivery Depot", new Vector3(0f, 1.5f, 155f), new Vector3(14f, 3f, 12f), basePaint);
 
         GameObject truck = new GameObject("Prototype Truck");
-        truck.transform.position = new Vector3(0f, 1.2f, -25f);
+        truck.transform.position = new Vector3(0f, 0.1f, -25f);
         truck.AddComponent<Rigidbody>();
         truck.AddComponent<TruckMarker>();
         truck.AddComponent<TruckFuelSystem>();
