@@ -354,8 +354,8 @@ func _make_hud() -> void:
     _touch_button("▲", Vector2(-138, -144), "accelerate", false, Vector2(108, 108))
     _touch_button("■", Vector2(-138, -58), "brake", false, Vector2(86, 66))
 
-func _ui_panel(position: Vector2, size: Vector2, color: Color, radius: int) -> PanelContainer:
-    var panel := PanelContainer.new()
+func _ui_panel(position: Vector2, size: Vector2, color: Color, radius: int) -> Panel:
+    var panel := Panel.new()
     panel.position = position
     panel.size = size
     panel.add_theme_stylebox_override("panel", _panel_style(color, radius))
