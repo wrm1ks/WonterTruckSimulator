@@ -93,7 +93,7 @@ func _make_road() -> void:
     _box("SnowEdgeL", Vector3(-7.3, -0.02, -ROAD_LENGTH * 0.5), Vector3(1.6, 0.16, ROAD_LENGTH + 80), snow)
     _box("SnowEdgeR", Vector3(7.3, -0.02, -ROAD_LENGTH * 0.5), Vector3(1.6, 0.16, ROAD_LENGTH + 80), snow)
     for z in range(0, int(ROAD_LENGTH), 24):
-        _box("RoadMarker", Vector3(0, 0.045, -float(z)), Vector3(0.16, 0.025, 8), _mat(Color(0.82, 0.87, 0.9)))
+        _visual_box("RoadMarker", Vector3(0, 0.045, -float(z)), Vector3(0.16, 0.025, 8), _mat(Color(0.82, 0.87, 0.9)))
 
 func _make_forest() -> void:
     var trunk_mesh := CylinderMesh.new()
@@ -207,7 +207,7 @@ func _spawn_delivery(z: float) -> void:
     delivery_area.add_child(cs)
     delivery_area.body_entered.connect(_on_delivery)
     add_child(delivery_area)
-    _box("DeliveryMarker", Vector3(0, 0.12, z), Vector3(15, 0.15, 0.5), _mat(Color(0.95, 0.62, 0.12), 0.5))
+    _visual_box("DeliveryMarker", Vector3(0, 0.12, z), Vector3(15, 0.15, 0.5), _mat(Color(0.95, 0.62, 0.12), 0.5))
 
 func _on_delivery(body: Node3D) -> void:
     if body != truck:
@@ -267,3 +267,13 @@ func _box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
     cs.shape = shape
     body.add_child(cs)
     add_child(body)
+
+func _visual_box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
+    var mi := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = s
+    mi.mesh = mesh
+    mi.material_override = material
+    mi.position = p
+    mi.name = n
+    add_child(mi)
