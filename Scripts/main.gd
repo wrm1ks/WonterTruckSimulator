@@ -33,6 +33,10 @@ var ui_layer: CanvasLayer
 var phone_panel: Panel
 var phone_button: Button
 var active_order: int = -1
+var camera_yaw := 0.0
+var camera_pitch := -19.0
+var truck_steer_visual := 0.0
+var speed_gauge: Control
 
 const ORDERS := [
     {"title": "Лесоматериалы", "destination": "СЕВЕРНЫЙ ПОСЁЛОК", "z": -210.0, "reward": 1250, "distance": "2,4 КМ"},
@@ -55,6 +59,28 @@ func _ready() -> void:
     _make_phone()
     notice.text = "ТЫ НА ГЛАВНОЙ БАЗЕ  •  ОТКРОЙ ТЕЛЕФОН И ВОЗЬМИ ЗАКАЗ"
 
+func _unhandled_input(event: InputEvent) -> void:
+    if camera == null:
+        return
+    var viewport_size := get_viewport().get_visible_rect().size
+    if event is InputEventScreenDrag:
+        var drag := event as InputEventScreenDrag
+        if _is_camera_drag_allowed(drag.position, viewport_size):
+            camera_yaw = clampf(camera_yaw - drag.relative.x * 0.16, -105.0, 105.0)
+            camera_pitch = clampf(camera_pitch - drag.relative.y * 0.10, -8.0, -48.0)
+            camera.rotation_degrees = Vector3(camera_pitch, camera_yaw, 0)
+    elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+        var motion := event as InputEventMouseMotion
+        if _is_camera_drag_allowed(motion.position, viewport_size):
+            camera_yaw = clampf(camera_yaw - motion.relative.x * 0.12, -105.0, 105.0)
+            camera_pitch = clampf(camera_pitch - motion.relative.y * 0.08, -8.0, -48.0)
+            camera.rotation_degrees = Vector3(camera_pitch, camera_yaw, 0)
+
+func _is_camera_drag_allowed(point: Vector2, viewport_size: Vector2) -> bool:
+    # Keep the entire lower-right driving-control zone reserved for throttle/brake.
+    var driving_zone := Rect2(Vector2(viewport_size.x - 285.0, viewport_size.y - 255.0), Vector2(285.0, 255.0))
+    return not driving_zone.has_point(point)
+
 func _physics_process(delta: float) -> void:
     if truck == null:
         return
@@ -68,10 +94,11 @@ func _physics_process(delta: float) -> void:
     truck.velocity.y -= 24.0 * delta
     truck.move_and_slide()
     fuel = maxf(0.0, fuel - absf(speed) * delta * 0.0007)
-    if camera:
-        camera.position = camera.position.lerp(Vector3(0, 7.8, 15.0), delta * 2.4)
     if speed_value:
         speed_value.text = "%03d" % int(absf(speed) * 3.2)
+        if speed_gauge:
+            speed_gauge.set("speed_kmh", float(absf(speed) * 3.2))
+            speed_gauge.queue_redraw()
         fuel_value.text = "%d%%" % int(fuel)
         fuel_bar.value = fuel
         money_value.text = "%s ₽" % _format_money(money)
@@ -516,20 +543,25 @@ func _make_hud() -> void:
     _ui_label(delivery_card, "ДОСТАВКИ", Vector2(8, 5), Vector2(104, 17), 10, Color(0.58, 0.76, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
     delivery_value = _ui_label(delivery_card, "00", Vector2(8, 22), Vector2(104, 28), 21, Color(0.96, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 
-    var dashboard := _ui_panel(Vector2(0, -112), Vector2(310, 92), Color(0.025, 0.065, 0.105, 0.88), 20)
+    var dashboard := _ui_panel(Vector2(0, -142), Vector2(370, 122), Color(0.018, 0.045, 0.075, 0.94), 28)
     dashboard.anchor_left = 0.5
     dashboard.anchor_right = 0.5
     dashboard.anchor_top = 1.0
     dashboard.anchor_bottom = 1.0
-    dashboard.offset_left = -155
-    dashboard.offset_right = 155
-    speed_value = _ui_label(dashboard, "000", Vector2(12, 4), Vector2(126, 54), 42, Color(0.98, 0.99, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-    _ui_label(dashboard, "КМ/Ч", Vector2(18, 54), Vector2(114, 18), 11, Color(0.55, 0.76, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
-    _ui_label(dashboard, "ТОПЛИВО", Vector2(153, 13), Vector2(135, 18), 11, Color(0.65, 0.79, 0.88), HORIZONTAL_ALIGNMENT_LEFT)
-    fuel_value = _ui_label(dashboard, "100%", Vector2(153, 32), Vector2(135, 24), 19, Color(0.65, 0.9, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
+    dashboard.offset_left = -185
+    dashboard.offset_right = 185
+    speed_gauge = Control.new()
+    speed_gauge.position = Vector2(8, 5)
+    speed_gauge.size = Vector2(112, 112)
+    speed_gauge.set_script(load("res://Scripts/speed_gauge.gd"))
+    dashboard.add_child(speed_gauge)
+    speed_value = _ui_label(dashboard, "000", Vector2(16, 38), Vector2(96, 38), 30, Color(0.98, 0.99, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+    _ui_label(dashboard, "KM/H", Vector2(16, 72), Vector2(96, 18), 10, Color(0.55, 0.82, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
+    _ui_label(dashboard, "FUEL  /  ТОПЛИВО", Vector2(145, 24), Vector2(205, 18), 11, Color(0.65, 0.79, 0.88), HORIZONTAL_ALIGNMENT_LEFT)
+    fuel_value = _ui_label(dashboard, "100%", Vector2(145, 45), Vector2(205, 28), 23, Color(0.65, 0.95, 0.82), HORIZONTAL_ALIGNMENT_LEFT)
     fuel_bar = ProgressBar.new()
-    fuel_bar.position = Vector2(153, 62)
-    fuel_bar.size = Vector2(132, 10)
+    fuel_bar.position = Vector2(145, 82)
+    fuel_bar.size = Vector2(205, 12)
     fuel_bar.min_value = 0
     fuel_bar.max_value = 100
     fuel_bar.value = fuel
@@ -562,10 +594,10 @@ func _make_hud() -> void:
     notice.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
     ui_layer.add_child(notice)
 
-    _touch_button("◀", Vector2(34, -130), "steer_left", true, Vector2(92, 92))
-    _touch_button("▶", Vector2(142, -130), "steer_right", true, Vector2(92, 92))
-    _touch_button("▲", Vector2(-138, -144), "accelerate", false, Vector2(108, 108))
-    _touch_button("■", Vector2(-138, -58), "brake", false, Vector2(86, 66))
+    _touch_button("‹", Vector2(34, -142), "steer_left", true, Vector2(96, 96))
+    _touch_button("›", Vector2(146, -142), "steer_right", true, Vector2(96, 96))
+    _touch_button("▲", Vector2(-142, -156), "accelerate", false, Vector2(112, 112))
+    _touch_button("■", Vector2(-130, -70), "brake", false, Vector2(88, 66))
 
 func _ui_panel(position: Vector2, size: Vector2, color: Color, radius: int) -> Panel:
     var panel := Panel.new()
@@ -621,9 +653,22 @@ func _touch_button(caption: String, offset: Vector2, action: String, left_side: 
     button.add_theme_font_size_override("font_size", 30 if caption != "ТОРМОЗ" else 17)
     button.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
     button.add_theme_color_override("font_hover_color", Color.WHITE)
-    button.add_theme_stylebox_override("normal", _panel_style(Color(0.035, 0.12, 0.19, 0.72), 24))
-    button.add_theme_stylebox_override("hover", _panel_style(Color(0.08, 0.24, 0.34, 0.88), 24))
-    button.add_theme_stylebox_override("pressed", _panel_style(Color(0.08, 0.42, 0.58, 0.96), 24))
+    var normal_style := _panel_style(Color(0.035, 0.105, 0.16, 0.82), 30)
+    normal_style.border_width_left = 2
+    normal_style.border_width_right = 2
+    normal_style.border_width_top = 2
+    normal_style.border_width_bottom = 2
+    normal_style.border_color = Color(0.56, 0.82, 1.0, 0.48)
+    normal_style.shadow_color = Color(0.0, 0.025, 0.06, 0.55)
+    normal_style.shadow_size = 12
+    normal_style.shadow_offset = Vector2(0, 5)
+    button.add_theme_stylebox_override("normal", normal_style)
+    var hover_style := _panel_style(Color(0.055, 0.22, 0.32, 0.94), 30)
+    hover_style.border_color = Color(0.55, 0.88, 1.0, 0.78)
+    button.add_theme_stylebox_override("hover", hover_style)
+    var pressed_style := _panel_style(Color(0.04, 0.43, 0.58, 0.98), 30)
+    pressed_style.shadow_size = 3
+    button.add_theme_stylebox_override("pressed", pressed_style)
     button.anchor_left = 0.0 if left_side else 1.0
     button.anchor_right = 0.0 if left_side else 1.0
     button.anchor_top = 1.0
