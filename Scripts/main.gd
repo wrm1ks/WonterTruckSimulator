@@ -95,7 +95,7 @@ func _physics_process(delta: float) -> void:
     if throttle > 0.0:
         speed = move_toward(speed, 29.0, engine_force * delta)
     elif throttle < 0.0:
-        speed = move_toward(speed, -5.0, engine_force * delta)
+        speed = move_toward(speed, 0.0, engine_force * delta)
     else:
         speed = move_toward(speed, 0.0, 1.1 * delta)
     var steering_authority := clampf(absf(speed) / 5.0, 0.0, 1.0)
@@ -531,8 +531,21 @@ func _make_phone() -> void:
         phone_panel.add_child(order_button)
 
 func _toggle_phone() -> void:
-    if phone_panel:
-        phone_panel.visible = not phone_panel.visible
+    if phone_panel == null:
+        return
+    if not phone_panel.visible:
+        phone_panel.visible = true
+        phone_panel.pivot_offset = phone_panel.size * 0.5
+        phone_panel.scale = Vector2(0.94, 0.94)
+        phone_panel.modulate.a = 0.0
+        var opening := create_tween().set_parallel(true)
+        opening.tween_property(phone_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+        opening.tween_property(phone_panel, "modulate:a", 1.0, 0.18)
+    else:
+        var closing := create_tween().set_parallel(true)
+        closing.tween_property(phone_panel, "scale", Vector2(0.96, 0.96), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+        closing.tween_property(phone_panel, "modulate:a", 0.0, 0.15)
+        closing.chain().tween_callback(func(): phone_panel.visible = false)
 
 func _accept_order(index: int) -> void:
     if index < 0 or index >= ORDERS.size():
@@ -544,7 +557,7 @@ func _accept_order(index: int) -> void:
     route_value.text = "МАРШРУТ  •  " + str(order["destination"])
     notice.text = "ЗАКАЗ ПРИНЯТ  •  " + str(order["title"])
     _spawn_delivery(float(order["z"]))
-    phone_panel.visible = false
+    _toggle_phone()
     phone_button.text = "ТЕЛЕФОН  •  ЗАКАЗ В РАБОТЕ"
 
 func _make_hud() -> void:
@@ -706,8 +719,16 @@ func _touch_button(caption: String, offset: Vector2, action: String, left_side: 
     button.anchor_bottom = 1.0
     button.position = offset
     button.focus_mode = Control.FOCUS_NONE
-    button.button_down.connect(func(): Input.action_press(action))
-    button.button_up.connect(func(): Input.action_release(action))
+    button.button_down.connect(func():
+        Input.action_press(action)
+        var press_tween := create_tween()
+        press_tween.tween_property(button, "scale", Vector2(0.94, 0.94), 0.07)
+    )
+    button.button_up.connect(func():
+        Input.action_release(action)
+        var release_tween := create_tween()
+        release_tween.tween_property(button, "scale", Vector2.ONE, 0.10)
+    )
     ui_layer.add_child(button)
 
 func _box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
