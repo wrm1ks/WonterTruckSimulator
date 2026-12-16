@@ -92,8 +92,8 @@ func _make_materials() -> void:
     red = _mat(Color(0.68, 0.075, 0.045), 0.42, 0.18)
     metal = _mat(Color(0.58, 0.68, 0.76), 0.48, 0.35)
     dark = _mat(Color(0.035, 0.055, 0.07), 0.62, 0.15)
-    glass = _mat(Color(0.055, 0.16, 0.22), 0.18, 0.25)
-    glass.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+    glass = _mat(Color(0.055, 0.16, 0.22, 0.32), 0.18, 0.25)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     gold = _mat(Color(1.0, 0.66, 0.22), 0.35, 0.1)
 
 func _make_environment() -> void:
