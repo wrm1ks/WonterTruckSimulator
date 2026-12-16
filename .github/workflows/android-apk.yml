@@ -26,7 +26,10 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: "platform-tools;platforms;build-tools"
+          packages: ""
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Export Android APK
         uses: firebelley/godot-export@v8.0.0
