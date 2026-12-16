@@ -37,6 +37,9 @@ var camera_yaw := 0.0
 var camera_pitch := -19.0
 var camera_follow_initialized := false
 var truck_steer_visual := 0.0
+var steering_input_smooth := 0.0
+var touch_control_buttons: Dictionary = {}
+var active_touch_actions: Dictionary = {}
 var rolling_wheels: Array[Node3D] = []
 var speed_gauge: Control
 
@@ -63,6 +66,22 @@ func _ready() -> void:
     _make_phone()
     notice.text = "ТЫ НА ГЛАВНОЙ БАЗЕ  •  ОТКРОЙ ТЕЛЕФОН И ВОЗЬМИ ЗАКАЗ"
 
+func _input(event: InputEvent) -> void:
+    # Track each finger independently so steering and pedals can be held together.
+    if event is InputEventScreenTouch:
+        var touch := event as InputEventScreenTouch
+        if touch.pressed:
+            for action in touch_control_buttons:
+                var control: Control = touch_control_buttons[action]
+                if is_instance_valid(control) and control.get_global_rect().has_point(touch.position):
+                    active_touch_actions[touch.index] = action
+                    Input.action_press(action)
+                    break
+        elif active_touch_actions.has(touch.index):
+            var action: String = active_touch_actions[touch.index]
+            Input.action_release(action)
+            active_touch_actions.erase(touch.index)
+
 func _unhandled_input(event: InputEvent) -> void:
     if camera == null:
         return
@@ -78,7 +97,7 @@ func _unhandled_input(event: InputEvent) -> void:
         if _is_camera_drag_allowed(motion.position, viewport_size):
             camera_yaw = clampf(camera_yaw - motion.relative.x * 0.12, -105.0, 105.0)
             camera_pitch = clampf(camera_pitch - motion.relative.y * 0.08, -48.0, -8.0)
-            camera.rotation_degrees = Vector3(camera_pitch, camera_yaw, 0)
+            camera.rotation_degrees = Vector3(camera_pitch, rad_to_deg(truck.rotation.y) + camera_yaw, 0)
 
 func _is_camera_drag_allowed(point: Vector2, viewport_size: Vector2) -> bool:
     # Keep the entire lower-right driving-control zone reserved for throttle/brake.
@@ -101,9 +120,12 @@ func _physics_process(delta: float) -> void:
         speed = move_toward(speed, 0.0, engine_force * delta)
     else:
         speed = move_toward(speed, 0.0, 1.1 * delta)
-    var steering_authority := clampf(absf(speed) / 5.0, 0.0, 1.0)
-    truck.rotate_y(-steering * delta * steering_authority * 0.66)
-    truck_steer_visual = lerpf(truck_steer_visual, steering * steering_authority, delta * 3.5)
+    # Smooth steering input and progressive steering response at low/high speed.
+    steering_input_smooth = move_toward(steering_input_smooth, steering, (4.2 if absf(steering) > 0.01 else 3.0) * delta)
+    var steering_authority := clampf(absf(speed) / 3.5, 0.18, 1.0)
+    var turn_rate := 0.48 * steering_authority
+    truck.rotate_y(-steering_input_smooth * turn_rate * delta)
+    truck_steer_visual = lerpf(truck_steer_visual, steering_input_smooth * steering_authority, 1.0 - exp(-5.0 * delta))
     truck.rotation.z = lerpf(truck.rotation.z, -truck_steer_visual * 0.055, delta * 2.8)
     truck.rotation.x = lerpf(truck.rotation.x, clampf(-speed * 0.0014, -0.035, 0.035), delta * 2.0)
     var forward := -truck.global_transform.basis.z
@@ -783,6 +805,8 @@ func _touch_button(caption: String, offset: Vector2, action: String, left_side: 
     button.anchor_bottom = 1.0
     button.position = offset
     button.focus_mode = Control.FOCUS_NONE
+    button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    touch_control_buttons[action] = button
     button.button_down.connect(func():
         Input.action_press(action)
         var press_tween := create_tween()
