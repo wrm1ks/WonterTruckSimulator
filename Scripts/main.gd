@@ -185,7 +185,13 @@ func _make_environment() -> void:
 
 func _make_road() -> void:
     _box("SnowField", Vector3(0, -0.75, -ROAD_LENGTH * 0.5), Vector3(270, 1.2, ROAD_LENGTH + 300), snow)
+    var snow_surface := ShaderMaterial.new()
+    snow_surface.shader = load("res://Shaders/winter_snow.gdshader")
+    get_node("SnowField/MeshInstance3D").material_override = snow_surface
     _box("WinterRoad", Vector3(0, -0.08, -ROAD_LENGTH * 0.5), Vector3(13.5, 0.22, ROAD_LENGTH + 80), asphalt)
+    var asphalt_surface := ShaderMaterial.new()
+    asphalt_surface.shader = load("res://Shaders/winter_asphalt.gdshader")
+    get_node("WinterRoad/MeshInstance3D").material_override = asphalt_surface
     _box("SnowShoulderL", Vector3(-8.2, -0.01, -ROAD_LENGTH * 0.5), Vector3(3.2, 0.42, ROAD_LENGTH + 80), snow)
     _box("SnowShoulderR", Vector3(8.2, -0.01, -ROAD_LENGTH * 0.5), Vector3(3.2, 0.42, ROAD_LENGTH + 80), snow)
     var line_mat := _mat(Color(0.75, 0.82, 0.88), 0.75)
@@ -261,6 +267,23 @@ func _base(p: Vector3, label: String) -> void:
     _box(label + "_Roof", p + Vector3(17, 8.4, -12), Vector3(23, 0.8, 16), snow)
     _box(label + "_Office", p + Vector3(-15, 2.5, -12), Vector3(12, 5, 10), metal)
     _visual_box(label + "_Sign", p + Vector3(17, 6.5, -4.25), Vector3(8, 1.0, 0.16), red)
+    var roof_dark := _mat(Color(0.13, 0.19, 0.25), 0.78)
+    var trim := _mat(Color(0.78, 0.84, 0.89), 0.62, 0.12)
+    var warm_glass := _mat(Color(0.9, 0.62, 0.28), 0.32, 0.05)
+    _visual_box(label + "_WarehouseRoofLeft", p + Vector3(11.5, 8.85, -12), Vector3(12.5, 0.22, 16.8), roof_dark)
+    var roof_l := get_child(get_child_count() - 1) as MeshInstance3D
+    roof_l.rotation.z = deg_to_rad(-12.0)
+    _visual_box(label + "_WarehouseRoofRight", p + Vector3(22.5, 8.85, -12), Vector3(12.5, 0.22, 16.8), roof_dark)
+    var roof_r := get_child(get_child_count() - 1) as MeshInstance3D
+    roof_r.rotation.z = deg_to_rad(12.0)
+    for x in [-22.0, -15.0, -8.0]:
+        _visual_box(label + "_OfficeWindowFrame", p + Vector3(x, 2.8, -6.88), Vector3(2.6, 2.0, 0.16), trim)
+        _visual_box(label + "_OfficeWindow", p + Vector3(x, 2.8, -6.98), Vector3(2.25, 1.65, 0.08), warm_glass)
+    _visual_box(label + "_OfficeDoor", p + Vector3(-15, 1.3, -6.92), Vector3(1.7, 2.6, 0.12), dark)
+    _visual_box(label + "_LoadingDoor", p + Vector3(17, 3.2, -4.31), Vector3(5.2, 5.7, 0.12), trim)
+    for x in [-8.0, 0.0, 8.0]:
+        _visual_box(label + "_YardLightPole", p + Vector3(x, 4.5, 12.0), Vector3(0.16, 9.0, 0.16), dark)
+        _visual_box(label + "_YardLamp", p + Vector3(x, 9.0, 12.0), Vector3(1.1, 0.22, 0.7), gold)
 
 func _town(p: Vector3, town_name: String) -> void:
     for i in range(8):
@@ -270,7 +293,18 @@ func _town(p: Vector3, town_name: String) -> void:
         var wall := _mat(Color(0.34 + rng.randf() * 0.16, 0.4 + rng.randf() * 0.15, 0.47 + rng.randf() * 0.15))
         _box(town_name + "_House", p + Vector3(x, h * 0.5, z), Vector3(10, h, 11), wall)
         _box(town_name + "_Roof", p + Vector3(x, h + 0.25, z), Vector3(11, 0.5, 12), snow)
-        _visual_box(town_name + "_Window", p + Vector3(x, 2.4, z + 5.58), Vector3(2.4, 1.6, 0.08), glass)
+        _visual_box(town_name + "_WindowFrame", p + Vector3(x - 2.5, 2.6, z + 5.62), Vector3(2.8, 1.9, 0.12), dark)
+        _visual_box(town_name + "_Window", p + Vector3(x - 2.5, 2.6, z + 5.7), Vector3(2.5, 1.6, 0.08), glass)
+        _visual_box(town_name + "_Door", p + Vector3(x + 2.4, 1.2, z + 5.63), Vector3(1.45, 2.4, 0.12), dark)
+        _visual_box(town_name + "_Chimney", p + Vector3(x + 3.3, h + 1.1, z - 2.7), Vector3(0.8, 2.2, 0.8), metal)
+        var roof_slope := MeshInstance3D.new()
+        var roof_mesh := BoxMesh.new()
+        roof_mesh.size = Vector3(5.8, 0.38, 12.4)
+        roof_slope.mesh = roof_mesh
+        roof_slope.material_override = snow
+        roof_slope.position = p + Vector3(x - 2.6, h + 0.65, z)
+        roof_slope.rotation.z = deg_to_rad(-22.0)
+        add_child(roof_slope)
 
 func _make_truck() -> void:
     truck = CharacterBody3D.new()
@@ -310,6 +344,9 @@ func _make_truck() -> void:
 
     # Front fascia, grille, lamps and bumper.
     _truck_box("FrontPanel", Vector3(0, 0.42, -3.13), Vector3(2.48, 0.8, 0.12), red)
+    _truck_box("FrontPanelLowerTrim", Vector3(0, 0.02, -3.18), Vector3(2.25, 0.09, 0.08), metal)
+    _truck_box("KamAZBadgeBase", Vector3(0, 0.91, -3.18), Vector3(0.42, 0.18, 0.06), metal)
+    _truck_box("CabRoofSunVisor", Vector3(0, 2.2, -2.91), Vector3(2.5, 0.1, 0.22), dark)
     _truck_box("GrilleInset", Vector3(0, 0.45, -3.205), Vector3(1.05, 0.54, 0.035), dark)
     for y in [0.23, 0.36, 0.49, 0.62, 0.75]:
         _truck_box("GrilleSlat", Vector3(0, y, -3.23), Vector3(0.96, 0.035, 0.035), metal)
@@ -318,6 +355,8 @@ func _make_truck() -> void:
     for side in [-1.0, 1.0]:
         _truck_box("HeadlampHousing", Vector3(side * 0.91, 0.42, -3.22), Vector3(0.52, 0.42, 0.1), dark)
         _truck_box("HeadlampLens", Vector3(side * 0.91, 0.43, -3.28), Vector3(0.4, 0.29, 0.035), gold)
+        _truck_cylinder("RoundFogLamp", Vector3(side * 1.12, -0.08, -3.39), 0.12, 0.05, gold, 90.0)
+        _truck_box("WheelSplashGuard", Vector3(side * 1.31, -0.04, -2.02), Vector3(0.12, 0.13, 1.45), dark)
         _truck_box("Indicator", Vector3(side * 1.18, 0.34, -3.25), Vector3(0.13, 0.16, 0.04), gold)
         _truck_box("WheelArchLeft" if side < 0 else "WheelArchRight", Vector3(side * 1.24, 0.02, -2.0), Vector3(0.16, 0.48, 1.55), dark)
         _truck_box("DoorHandle", Vector3(side * 1.35, 1.08, -1.35), Vector3(0.05, 0.08, 0.25), metal)
