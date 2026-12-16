@@ -12,6 +12,12 @@ var money := 2500
 var deliveries := 0
 var hud: Label
 var notice: Label
+var speed_value: Label
+var fuel_value: Label
+var money_value: Label
+var fuel_bar: ProgressBar
+var route_value: Label
+var delivery_value: Label
 var delivery_area: Area3D
 var rng := RandomNumberGenerator.new()
 var snow: StandardMaterial3D
@@ -55,8 +61,12 @@ func _physics_process(delta: float) -> void:
     fuel = maxf(0.0, fuel - absf(speed) * delta * 0.0007)
     if camera:
         camera.position = camera.position.lerp(Vector3(0, 7.8, 15.0), delta * 2.4)
-    if hud:
-        hud.text = "%03d  KM/H     •     ТОПЛИВО %d%%     •     %d ₽" % [int(absf(speed) * 3.2), int(fuel), money]
+    if speed_value:
+        speed_value.text = "%03d" % int(absf(speed) * 3.2)
+        fuel_value.text = "%d%%" % int(fuel)
+        fuel_bar.value = fuel
+        money_value.text = "%s ₽" % _format_money(money)
+        delivery_value.text = "%02d" % deliveries
 
 func _mat(color: Color, roughness: float = 0.85, metallic: float = 0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -262,43 +272,116 @@ func _on_delivery(body: Node3D) -> void:
     deliveries += 1
     money += 750
     delivery_area.queue_free()
-    notice.text = "ГРУЗ ДОСТАВЛЕН  •  +750 ₽  •  СЛЕДУЮЩАЯ ТОЧКА ВПЕРЕДИ"
+    notice.text = "ДОСТАВКА ВЫПОЛНЕНА  •  +750 ₽"
+    route_value.text = "МАРШРУТ  •  СЛЕДУЮЩАЯ ТОЧКА"
     _spawn_delivery(-210.0 - float(deliveries) * 260.0)
 
 func _make_hud() -> void:
     ui_layer = CanvasLayer.new()
+    ui_layer.layer = 5
     add_child(ui_layer)
-    var top := PanelContainer.new()
-    top.anchor_left = 0.5
-    top.anchor_right = 0.5
-    top.offset_left = -300
-    top.offset_right = 300
-    top.offset_top = 18
-    top.offset_bottom = 76
-    top.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.075, 0.11, 0.82), 18))
-    ui_layer.add_child(top)
-    hud = Label.new()
-    hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    hud.add_theme_font_size_override("font_size", 22)
-    hud.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
-    hud.text = "000 KM/H     •     ТОПЛИВО 100%     •     2500 ₽"
-    top.add_child(hud)
+
+    var brand := _ui_panel(Vector2(24, 20), Vector2(245, 76), Color(0.025, 0.065, 0.105, 0.88), 18)
+    _ui_label(brand, "NORTHLINE", Vector2(16, 8), Vector2(210, 30), 23, Color(0.96, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+    _ui_label(brand, "WINTER TRUCKING  /  РЕЙС 01", Vector2(17, 40), Vector2(210, 20), 11, Color(0.55, 0.76, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+
+    var route := _ui_panel(Vector2(0, 20), Vector2(360, 76), Color(0.025, 0.065, 0.105, 0.84), 18)
+    route.anchor_left = 0.5
+    route.anchor_right = 0.5
+    route.offset_left = -180
+    route.offset_right = 180
+    route_value = _ui_label(route, "МАРШРУТ  •  ДОСТАВКА ГРУЗА", Vector2(16, 9), Vector2(328, 22), 14, Color(0.9, 0.96, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+    _ui_label(route, "ГЛАВНАЯ БАЗА     →     СЕВЕРНЫЙ ПОСЁЛОК", Vector2(12, 36), Vector2(336, 18), 11, Color(0.58, 0.76, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
+
+    var economy := _ui_panel(Vector2(-244, 20), Vector2(220, 76), Color(0.025, 0.065, 0.105, 0.88), 18)
+    economy.anchor_left = 1.0
+    economy.anchor_right = 1.0
+    money_value = _ui_label(economy, "2 500 ₽", Vector2(12, 8), Vector2(196, 32), 23, Color(0.98, 0.82, 0.48), HORIZONTAL_ALIGNMENT_CENTER)
+    _ui_label(economy, "БАЛАНС", Vector2(12, 42), Vector2(196, 17), 11, Color(0.58, 0.76, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
+
+    var delivery_card := _ui_panel(Vector2(24, 110), Vector2(120, 56), Color(0.025, 0.065, 0.105, 0.72), 14)
+    _ui_label(delivery_card, "ДОСТАВКИ", Vector2(8, 5), Vector2(104, 17), 10, Color(0.58, 0.76, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
+    delivery_value = _ui_label(delivery_card, "00", Vector2(8, 22), Vector2(104, 28), 21, Color(0.96, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+
+    var dashboard := _ui_panel(Vector2(0, -112), Vector2(310, 92), Color(0.025, 0.065, 0.105, 0.88), 20)
+    dashboard.anchor_left = 0.5
+    dashboard.anchor_right = 0.5
+    dashboard.anchor_top = 1.0
+    dashboard.anchor_bottom = 1.0
+    dashboard.offset_left = -155
+    dashboard.offset_right = 155
+    speed_value = _ui_label(dashboard, "000", Vector2(12, 4), Vector2(126, 54), 42, Color(0.98, 0.99, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+    _ui_label(dashboard, "КМ/Ч", Vector2(18, 54), Vector2(114, 18), 11, Color(0.55, 0.76, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+    _ui_label(dashboard, "ТОПЛИВО", Vector2(153, 13), Vector2(135, 18), 11, Color(0.65, 0.79, 0.88), HORIZONTAL_ALIGNMENT_LEFT)
+    fuel_value = _ui_label(dashboard, "100%", Vector2(153, 32), Vector2(135, 24), 19, Color(0.65, 0.9, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
+    fuel_bar = ProgressBar.new()
+    fuel_bar.position = Vector2(153, 62)
+    fuel_bar.size = Vector2(132, 10)
+    fuel_bar.min_value = 0
+    fuel_bar.max_value = 100
+    fuel_bar.value = fuel
+    fuel_bar.show_percentage = false
+    var bar_bg := StyleBoxFlat.new()
+    bar_bg.bg_color = Color(0.13, 0.2, 0.25, 1)
+    bar_bg.corner_radius_top_left = 5
+    bar_bg.corner_radius_top_right = 5
+    bar_bg.corner_radius_bottom_left = 5
+    bar_bg.corner_radius_bottom_right = 5
+    fuel_bar.add_theme_stylebox_override("background", bar_bg)
+    var bar_fill := StyleBoxFlat.new()
+    bar_fill.bg_color = Color(0.25, 0.78, 0.58)
+    bar_fill.corner_radius_top_left = 5
+    bar_fill.corner_radius_top_right = 5
+    bar_fill.corner_radius_bottom_left = 5
+    bar_fill.corner_radius_bottom_right = 5
+    fuel_bar.add_theme_stylebox_override("fill", bar_fill)
+    dashboard.add_child(fuel_bar)
+
     notice = Label.new()
     notice.anchor_left = 0.5
     notice.anchor_right = 0.5
-    notice.offset_left = -330
-    notice.offset_right = 330
-    notice.offset_top = 88
-    notice.offset_bottom = 122
+    notice.offset_left = -300
+    notice.offset_right = 300
+    notice.offset_top = 128
+    notice.offset_bottom = 158
     notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     notice.add_theme_font_size_override("font_size", 15)
-    notice.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+    notice.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
     ui_layer.add_child(notice)
+
     _touch_button("◀", Vector2(34, -130), "steer_left", true, Vector2(92, 92))
     _touch_button("▶", Vector2(142, -130), "steer_right", true, Vector2(92, 92))
     _touch_button("▲", Vector2(-138, -144), "accelerate", false, Vector2(108, 108))
     _touch_button("■", Vector2(-138, -58), "brake", false, Vector2(86, 66))
+
+func _ui_panel(position: Vector2, size: Vector2, color: Color, radius: int) -> PanelContainer:
+    var panel := PanelContainer.new()
+    panel.position = position
+    panel.size = size
+    panel.add_theme_stylebox_override("panel", _panel_style(color, radius))
+    ui_layer.add_child(panel)
+    return panel
+
+func _ui_label(parent: Control, caption: String, position: Vector2, size: Vector2, font_size: int, color: Color, alignment: HorizontalAlignment) -> Label:
+    var label := Label.new()
+    label.text = caption
+    label.position = position
+    label.size = size
+    label.horizontal_alignment = alignment
+    label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    label.add_theme_font_size_override("font_size", font_size)
+    label.add_theme_color_override("font_color", color)
+    parent.add_child(label)
+    return label
+
+func _format_money(value: int) -> String:
+    var raw := str(value)
+    var result := ""
+    for i in range(raw.length()):
+        if i > 0 and (raw.length() - i) % 3 == 0:
+            result += " "
+        result += raw[i]
+    return result
 
 func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
