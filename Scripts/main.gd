@@ -109,21 +109,33 @@ func _make_environment() -> void:
     sky_mat.sun_angle_max = 18.0
     env.sky.sky_material = sky_mat
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.72, 0.82, 0.96)
-    env.ambient_light_energy = 0.82
+    env.ambient_light_color = Color(0.78, 0.83, 0.94)
+    env.ambient_light_energy = 0.72
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.glow_enabled = true
+    env.glow_intensity = 0.42
+    env.glow_strength = 0.72
+    env.glow_bloom = 0.08
+    env.ssao_enabled = true
+    env.ssao_radius = 2.0
+    env.ssao_intensity = 1.35
+    env.adjustment_enabled = true
+    env.adjustment_contrast = 1.08
+    env.adjustment_saturation = 0.92
     env.fog_enabled = true
-    env.fog_light_color = Color(0.73, 0.83, 0.94)
-    env.fog_density = 0.00125
-    env.fog_sky_affect = 0.7
+    env.fog_light_color = Color(0.69, 0.78, 0.9)
+    env.fog_density = 0.00105
+    env.fog_sky_affect = 0.82
     world.environment = env
     add_child(world)
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-42, -32, 0)
-    sun.light_color = Color(0.82, 0.9, 1.0)
-    sun.light_energy = 1.35
+    sun.rotation_degrees = Vector3(-24, -32, 0)
+    sun.light_color = Color(1.0, 0.82, 0.66)
+    sun.light_energy = 1.55
     sun.shadow_enabled = true
-    sun.directional_shadow_max_distance = 115.0
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun.directional_shadow_max_distance = 180.0
+    sun.shadow_bias = 0.035
     add_child(sun)
 
 func _make_road() -> void:
@@ -154,6 +166,12 @@ func _make_forest() -> void:
     var trunks := _new_multimesh(trunk_mesh, TREE_COUNT)
     var crowns_low := _new_multimesh(crown_mesh, TREE_COUNT)
     var crowns_high := _new_multimesh(crown_mesh_small, TREE_COUNT)
+    var snow_cap_mesh := CylinderMesh.new()
+    snow_cap_mesh.top_radius = 0.0
+    snow_cap_mesh.bottom_radius = 1.5
+    snow_cap_mesh.height = 1.25
+    var snow_caps := _new_multimesh(snow_cap_mesh, TREE_COUNT)
+    var snow_cap_material := _mat(Color(0.91, 0.96, 1.0), 0.98)
     for i in range(TREE_COUNT):
         var side := -1.0 if i % 2 == 0 else 1.0
         var x := side * rng.randf_range(15.0, 122.0)
@@ -164,9 +182,12 @@ func _make_forest() -> void:
         trunks.set_instance_transform(i, Transform3D(b, p + Vector3(0, 1.8 * s, 0)))
         crowns_low.set_instance_transform(i, Transform3D(b, p + Vector3(0, 4.15 * s, 0)))
         crowns_high.set_instance_transform(i, Transform3D(b, p + Vector3(0, 5.65 * s, 0)))
+        var snow_basis := Basis().scaled(Vector3(s, s, s))
+        snow_caps.set_instance_transform(i, Transform3D(snow_basis, p + Vector3(0, 4.75 * s, 0)))
     _add_multimesh(trunks, dark, "ForestTrunks")
     _add_multimesh(crowns_low, pine, "ForestPinesLower")
     _add_multimesh(crowns_high, pine_light, "ForestPinesUpper")
+    _add_multimesh(snow_caps, snow_cap_material, "ForestSnowCaps")
 
 func _new_multimesh(mesh: Mesh, count: int) -> MultiMesh:
     var mm := MultiMesh.new()
