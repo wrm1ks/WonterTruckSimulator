@@ -30,6 +30,15 @@ var dark: StandardMaterial3D
 var glass: StandardMaterial3D
 var gold: StandardMaterial3D
 var ui_layer: CanvasLayer
+var phone_panel: Panel
+var phone_button: Button
+var active_order: int = -1
+
+const ORDERS := [
+    {"title": "Лесоматериалы", "destination": "СЕВЕРНЫЙ ПОСЁЛОК", "z": -210.0, "reward": 1250, "distance": "2,4 КМ"},
+    {"title": "Запчасти для базы", "destination": "ЛЕСНАЯ БАЗА", "z": -735.0, "reward": 2450, "distance": "7,5 КМ"},
+    {"title": "Продукты", "destination": "ЮЖНЫЙ ГОРОД", "z": -1120.0, "reward": 3100, "distance": "11,3 КМ"}
+]
 
 func _ready() -> void:
     rng.seed = 24681357
@@ -42,9 +51,9 @@ func _ready() -> void:
     _make_forest()
     _make_settlements()
     _make_truck()
-    _make_delivery()
     _make_hud()
-    notice.text = "ЗИМНИЙ РЕЙС  •  ДОСТАВЬ ГРУЗ НА БАЗУ"
+    _make_phone()
+    notice.text = "ТЫ НА ГЛАВНОЙ БАЗЕ  •  ОТКРОЙ ТЕЛЕФОН И ВОЗЬМИ ЗАКАЗ"
 
 func _physics_process(delta: float) -> void:
     if truck == null:
@@ -200,15 +209,22 @@ func _town(p: Vector3, town_name: String) -> void:
 func _make_truck() -> void:
     truck = CharacterBody3D.new()
     truck.name = "PlayerTruck"
-    truck.position = Vector3(0, 1.0, -20)
+    truck.position = Vector3(12.0, 1.0, 15.0)
     add_child(truck)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(2.8, 2.8, 7.2)
+    shape.size = Vector3(2.8, 2.8, 5.9)
     collision.shape = shape
     collision.position = Vector3(0, 0.25, 0)
     truck.add_child(collision)
-    _truck_box("Chassis", Vector3(0, -0.3, 0.1), Vector3(2.65, 0.7, 6.5), dark)
+    _truck_box("Chassis", Vector3(0, -0.3, 0.1), Vector3(2.65, 0.7, 5.9), dark)
+    _truck_box("CargoPlatform", Vector3(0, 0.18, 1.55), Vector3(2.48, 0.18, 2.55), metal)
+    _truck_box("FuelTankL", Vector3(-1.18, -0.05, 0.45), Vector3(0.42, 0.62, 1.05), metal)
+    _truck_box("FuelTankR", Vector3(1.18, -0.05, 0.45), Vector3(0.42, 0.62, 1.05), metal)
+    _truck_box("Exhaust", Vector3(1.12, 1.0, 0.65), Vector3(0.16, 1.7, 0.16), dark)
+    _truck_box("ExhaustTop", Vector3(1.12, 1.88, 0.65), Vector3(0.28, 0.12, 0.28), metal)
+    _truck_box("StepL", Vector3(-1.25, -0.42, -1.55), Vector3(0.5, 0.12, 0.8), metal)
+    _truck_box("StepR", Vector3(1.25, -0.42, -1.55), Vector3(0.5, 0.12, 0.8), metal)
     _truck_box("FrontBumper", Vector3(0, -0.25, -3.55), Vector3(2.9, 0.32, 0.28), metal)
     _truck_box("Cab", Vector3(0, 0.92, -1.9), Vector3(2.55, 1.95, 2.15), red)
     _truck_box("CabRoof", Vector3(0, 1.98, -1.9), Vector3(2.58, 0.18, 2.2), metal)
@@ -216,23 +232,36 @@ func _make_truck() -> void:
     _truck_box("SideWindowL", Vector3(-1.29, 1.2, -1.95), Vector3(0.06, 1.05, 1.35), glass)
     _truck_box("SideWindowR", Vector3(1.29, 1.2, -1.95), Vector3(0.06, 1.05, 1.35), glass)
     _truck_box("Grille", Vector3(0, 0.35, -3.05), Vector3(1.25, 0.62, 0.08), dark)
-    _truck_box("Trailer", Vector3(0, 1.08, 4.15), Vector3(2.58, 2.85, 5.5), metal)
-    _truck_box("TrailerRoof", Vector3(0, 2.55, 4.15), Vector3(2.62, 0.12, 5.55), snow)
+    _truck_box("GrilleBar1", Vector3(0, 0.58, -3.105), Vector3(1.08, 0.055, 0.035), metal)
+    _truck_box("GrilleBar2", Vector3(0, 0.40, -3.105), Vector3(1.08, 0.055, 0.035), metal)
+    _truck_box("GrilleBar3", Vector3(0, 0.22, -3.105), Vector3(1.08, 0.055, 0.035), metal)
+    _truck_box("FrontFenderL", Vector3(-1.24, 0.05, -2.05), Vector3(0.24, 0.22, 1.45), red)
+    _truck_box("FrontFenderR", Vector3(1.24, 0.05, -2.05), Vector3(0.24, 0.22, 1.45), red)
     for side in [-1.0, 1.0]:
         _truck_box("Headlight", Vector3(side * 0.91, 0.25, -3.12), Vector3(0.42, 0.3, 0.08), gold)
         _truck_box("MirrorArm", Vector3(side * 1.43, 1.2, -2.55), Vector3(0.12, 0.12, 0.8), dark)
         _truck_box("Mirror", Vector3(side * 1.52, 1.3, -2.9), Vector3(0.18, 0.42, 0.34), metal)
-        for z in [-2.0, 0.0, 2.2, 4.9]:
+        for z in [-2.0, 0.75, 2.15]:
             var wheel := MeshInstance3D.new()
             var mesh := CylinderMesh.new()
             mesh.top_radius = 0.58
             mesh.bottom_radius = 0.58
-            mesh.height = 0.38
+            mesh.height = 0.42
             wheel.mesh = mesh
             wheel.material_override = dark
             wheel.rotation_degrees.z = 90
             wheel.position = Vector3(side * 1.35, -0.62, z)
             truck.add_child(wheel)
+            var rim := MeshInstance3D.new()
+            var rim_mesh := CylinderMesh.new()
+            rim_mesh.top_radius = 0.29
+            rim_mesh.bottom_radius = 0.29
+            rim_mesh.height = 0.44
+            rim.mesh = rim_mesh
+            rim.material_override = metal
+            rim.rotation_degrees.z = 90
+            rim.position = Vector3(side * 1.38, -0.62, z)
+            truck.add_child(rim)
     camera = Camera3D.new()
     camera.position = Vector3(0, 7.8, 15.0)
     camera.rotation_degrees = Vector3(-19, 0, 0)
@@ -252,7 +281,7 @@ func _truck_box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
     truck.add_child(mi)
 
 func _make_delivery() -> void:
-    _spawn_delivery(-210.0)
+    pass
 
 func _spawn_delivery(z: float) -> void:
     delivery_area = Area3D.new()
@@ -269,12 +298,86 @@ func _spawn_delivery(z: float) -> void:
 func _on_delivery(body: Node3D) -> void:
     if body != truck:
         return
+    if active_order < 0:
+        return
+    var order: Dictionary = ORDERS[active_order]
     deliveries += 1
-    money += 750
+    var reward := int(order["reward"])
+    money += reward
     delivery_area.queue_free()
-    notice.text = "ДОСТАВКА ВЫПОЛНЕНА  •  +750 ₽"
-    route_value.text = "МАРШРУТ  •  СЛЕДУЮЩАЯ ТОЧКА"
-    _spawn_delivery(-210.0 - float(deliveries) * 260.0)
+    delivery_area = null
+    active_order = -1
+    notice.text = "ЗАКАЗ ВЫПОЛНЕН  •  +%s ₽" % _format_money(reward)
+    route_value.text = "ЗАКАЗ ЗАВЕРШЁН  •  ВОЗВРАЩАЙСЯ НА БАЗУ"
+    if phone_button:
+        phone_button.text = "ТЕЛЕФОН  •  НОВЫЕ ЗАКАЗЫ"
+
+func _make_phone() -> void:
+    phone_button = Button.new()
+    phone_button.text = "ТЕЛЕФОН  •  ЗАКАЗЫ"
+    phone_button.position = Vector2(24, 178)
+    phone_button.size = Vector2(190, 48)
+    phone_button.add_theme_font_size_override("font_size", 14)
+    phone_button.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+    phone_button.add_theme_stylebox_override("normal", _panel_style(Color(0.035, 0.12, 0.19, 0.9), 14))
+    phone_button.add_theme_stylebox_override("hover", _panel_style(Color(0.08, 0.24, 0.34, 0.96), 14))
+    phone_button.add_theme_stylebox_override("pressed", _panel_style(Color(0.08, 0.42, 0.58, 0.98), 14))
+    phone_button.focus_mode = Control.FOCUS_NONE
+    phone_button.pressed.connect(_toggle_phone)
+    ui_layer.add_child(phone_button)
+
+    phone_panel = _ui_panel(Vector2.ZERO, Vector2(460, 390), Color(0.018, 0.045, 0.075, 0.97), 24)
+    phone_panel.anchor_left = 0.5
+    phone_panel.anchor_right = 0.5
+    phone_panel.anchor_top = 0.5
+    phone_panel.anchor_bottom = 0.5
+    phone_panel.offset_left = -230
+    phone_panel.offset_right = 230
+    phone_panel.offset_top = -195
+    phone_panel.offset_bottom = 195
+    phone_panel.visible = false
+    _ui_label(phone_panel, "NORTHLINE  /  МОБИЛЬНЫЙ ДИСПЕТЧЕР", Vector2(22, 16), Vector2(410, 30), 18, Color(0.94, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+    _ui_label(phone_panel, "Выбери заказ. Оплата поступит после доставки.", Vector2(22, 50), Vector2(410, 24), 12, Color(0.58, 0.76, 0.88), HORIZONTAL_ALIGNMENT_LEFT)
+    var close_button := Button.new()
+    close_button.text = "✕"
+    close_button.position = Vector2(406, 12)
+    close_button.size = Vector2(38, 38)
+    close_button.add_theme_font_size_override("font_size", 20)
+    close_button.add_theme_stylebox_override("normal", _panel_style(Color(0.25, 0.09, 0.1, 0.9), 12))
+    close_button.pressed.connect(_toggle_phone)
+    phone_panel.add_child(close_button)
+    for i in range(ORDERS.size()):
+        var order: Dictionary = ORDERS[i]
+        var y := 92.0 + float(i) * 88.0
+        var order_button := Button.new()
+        order_button.position = Vector2(20, y)
+        order_button.size = Vector2(420, 76)
+        order_button.text = "%s     •     %s\n%s     /     НАГРАДА: %s ₽" % [str(order["title"]), str(order["distance"]), str(order["destination"]), _format_money(int(order["reward"]))]
+        order_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        order_button.add_theme_font_size_override("font_size", 14)
+        order_button.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+        order_button.add_theme_stylebox_override("normal", _panel_style(Color(0.055, 0.12, 0.17, 0.96), 14))
+        order_button.add_theme_stylebox_override("hover", _panel_style(Color(0.07, 0.23, 0.31, 0.98), 14))
+        order_button.add_theme_stylebox_override("pressed", _panel_style(Color(0.08, 0.42, 0.58, 0.98), 14))
+        order_button.pressed.connect(_accept_order.bind(i))
+        phone_panel.add_child(order_button)
+
+func _toggle_phone() -> void:
+    if phone_panel:
+        phone_panel.visible = not phone_panel.visible
+
+func _accept_order(index: int) -> void:
+    if index < 0 or index >= ORDERS.size():
+        return
+    if delivery_area and is_instance_valid(delivery_area):
+        delivery_area.queue_free()
+    active_order = index
+    var order: Dictionary = ORDERS[index]
+    route_value.text = "МАРШРУТ  •  " + str(order["destination"])
+    notice.text = "ЗАКАЗ ПРИНЯТ  •  " + str(order["title"])
+    _spawn_delivery(float(order["z"]))
+    phone_panel.visible = false
+    phone_button.text = "ТЕЛЕФОН  •  ЗАКАЗ В РАБОТЕ"
 
 func _make_hud() -> void:
     ui_layer = CanvasLayer.new()
