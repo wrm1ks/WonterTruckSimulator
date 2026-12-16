@@ -5,12 +5,12 @@ config_version=5
 config/name="Winter Truck Simulator"
 run/main_scene="res://Scenes/Main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/description="Winter truck driving prototype with enhanced landscape UI and snowy forest visuals."
+config/description="Winter truck driving prototype with landscape winter truck simulator with dispatcher phone orders."
 
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
-window/handheld/orientation=1
+window/handheld/orientation=0
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
