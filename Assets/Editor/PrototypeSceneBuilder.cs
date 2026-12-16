@@ -110,7 +110,7 @@ public static class PrototypeSceneBuilder
         trunk.transform.localScale = new Vector3(0.35f, 1.2f, 0.35f);
         trunk.GetComponent<Renderer>().sharedMaterial = material;
 
-        GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cone);
+        GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         crown.name = "Pine Crown";
         crown.transform.position = new Vector3(x + jitter, 3.2f, z);
         crown.transform.localScale = new Vector3(2.5f, 4.5f, 2.5f);
