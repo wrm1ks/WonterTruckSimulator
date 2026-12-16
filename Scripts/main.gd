@@ -88,6 +88,8 @@ func _unhandled_input(event: InputEvent) -> void:
     var viewport_size := get_viewport().get_visible_rect().size
     if event is InputEventScreenDrag:
         var drag := event as InputEventScreenDrag
+        if active_touch_actions.has(drag.index):
+            return
         if _is_camera_drag_allowed(drag.position, viewport_size):
             camera_yaw = clampf(camera_yaw - drag.relative.x * 0.16, -105.0, 105.0)
             camera_pitch = clampf(camera_pitch - drag.relative.y * 0.10, -48.0, -8.0)
@@ -100,7 +102,11 @@ func _unhandled_input(event: InputEvent) -> void:
             camera.rotation_degrees = Vector3(camera_pitch, rad_to_deg(truck.rotation.y) + camera_yaw, 0)
 
 func _is_camera_drag_allowed(point: Vector2, viewport_size: Vector2) -> bool:
-    # Keep the entire lower-right driving-control zone reserved for throttle/brake.
+    # Never rotate the camera when a finger is operating a driving control.
+    for action in touch_control_buttons:
+        var control: Control = touch_control_buttons[action]
+        if is_instance_valid(control) and control.get_global_rect().has_point(point):
+            return false
     var driving_zone := Rect2(Vector2(viewport_size.x - 365.0, viewport_size.y - 345.0), Vector2(365.0, 345.0))
     return not driving_zone.has_point(point)
 
