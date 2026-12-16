@@ -35,6 +35,7 @@ var phone_button: Button
 var active_order: int = -1
 var camera_yaw := 0.0
 var camera_pitch := -19.0
+var camera_follow_initialized := false
 var truck_steer_visual := 0.0
 var rolling_wheels: Array[Node3D] = []
 var speed_gauge: Control
@@ -46,6 +47,8 @@ const ORDERS := [
 ]
 
 func _ready() -> void:
+    Engine.max_fps = 0
+    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
     rng.seed = 24681357
     for action in ["accelerate", "brake", "steer_left", "steer_right"]:
         if not InputMap.has_action(action):
@@ -69,7 +72,7 @@ func _unhandled_input(event: InputEvent) -> void:
         if _is_camera_drag_allowed(drag.position, viewport_size):
             camera_yaw = clampf(camera_yaw - drag.relative.x * 0.16, -105.0, 105.0)
             camera_pitch = clampf(camera_pitch - drag.relative.y * 0.10, -48.0, -8.0)
-            camera.rotation_degrees = Vector3(camera_pitch, camera_yaw, 0)
+            camera.rotation_degrees = Vector3(camera_pitch, truck.rotation.y + deg_to_rad(camera_yaw), 0)
     elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
         var motion := event as InputEventMouseMotion
         if _is_camera_drag_allowed(motion.position, viewport_size):
@@ -79,7 +82,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _is_camera_drag_allowed(point: Vector2, viewport_size: Vector2) -> bool:
     # Keep the entire lower-right driving-control zone reserved for throttle/brake.
-    var driving_zone := Rect2(Vector2(viewport_size.x - 285.0, viewport_size.y - 255.0), Vector2(285.0, 255.0))
+    var driving_zone := Rect2(Vector2(viewport_size.x - 365.0, viewport_size.y - 345.0), Vector2(365.0, 345.0))
     return not driving_zone.has_point(point)
 
 func _physics_process(delta: float) -> void:
@@ -108,6 +111,7 @@ func _physics_process(delta: float) -> void:
     truck.velocity.z = forward.z * speed
     truck.velocity.y -= 24.0 * delta
     truck.move_and_slide()
+    _update_camera(delta)
     for wheel in rolling_wheels:
         if is_instance_valid(wheel):
             wheel.rotate_x(-speed * delta / 0.61)
@@ -443,12 +447,28 @@ func _make_truck() -> void:
     _truck_box("WiperRight", Vector3(0.52, 0.99, -2.91), Vector3(0.78, 0.035, 0.035), dark)
 
     camera = Camera3D.new()
-    camera.position = Vector3(0, 7.8, 15.0)
-    camera.rotation_degrees = Vector3(-19, 0, 0)
+    camera.name = "FollowCamera"
+    camera.top_level = true
+    camera.position = truck.global_position + Vector3(0, 7.8, 15.0)
+    camera.rotation_degrees = Vector3(camera_pitch, truck.rotation.y, 0)
     camera.fov = 72.0
     camera.current = true
     camera.far = 600.0
     truck.add_child(camera)
+    camera_follow_initialized = true
+
+func _update_camera(delta: float) -> void:
+    if camera == null or truck == null:
+        return
+    var yaw_world := truck.rotation.y + deg_to_rad(camera_yaw)
+    var follow_offset := Vector3(0.0, 7.8, 15.0).rotated(Vector3.UP, yaw_world)
+    var target_position := truck.global_position + follow_offset
+    if not camera_follow_initialized:
+        camera.global_position = target_position
+        camera_follow_initialized = true
+    else:
+        camera.global_position = camera.global_position.lerp(target_position, 1.0 - exp(-5.5 * delta))
+    camera.rotation_degrees = Vector3(camera_pitch, rad_to_deg(yaw_world), 0.0)
 
 func _truck_cylinder(n: String, p: Vector3, radius: float, height: float, material: Material, rotation_z: float = 0.0) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -679,8 +699,8 @@ func _make_hud() -> void:
 
     _touch_button("‹", Vector2(34, -142), "steer_left", true, Vector2(96, 96))
     _touch_button("›", Vector2(146, -142), "steer_right", true, Vector2(96, 96))
-    _touch_button("▲", Vector2(-142, -156), "accelerate", false, Vector2(112, 112))
-    _touch_button("■", Vector2(-130, -70), "brake", false, Vector2(88, 66))
+    _touch_button("ГАЗ\n▲", Vector2(-178, -28), "accelerate", false, Vector2(150, 132))
+    _touch_button("ТОРМОЗ\n■", Vector2(-190, -185), "brake", false, Vector2(140, 112))
 
 func _ui_panel(position: Vector2, size: Vector2, color: Color, radius: int) -> Panel:
     var panel := Panel.new()
@@ -733,23 +753,28 @@ func _touch_button(caption: String, offset: Vector2, action: String, left_side: 
     var button := Button.new()
     button.text = caption
     button.custom_minimum_size = button_size
-    button.add_theme_font_size_override("font_size", 30 if caption != "ТОРМОЗ" else 17)
+    button.add_theme_font_size_override("font_size", 21 if caption.contains("ТОРМОЗ") else 25)
+    button.add_theme_color_override("font_pressed_color", Color.WHITE)
+    button.add_theme_color_override("font_focus_color", Color.WHITE)
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_constant_override("outline_size", 1)
     button.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
     button.add_theme_color_override("font_hover_color", Color.WHITE)
-    var normal_style := _panel_style(Color(0.035, 0.105, 0.16, 0.82), 30)
+    var is_pedal := action == "accelerate" or action == "brake"
+    var normal_style := _panel_style(Color(0.025, 0.12, 0.19, 0.94) if action == "accelerate" else Color(0.20, 0.055, 0.045, 0.94) if action == "brake" else Color(0.035, 0.105, 0.16, 0.82), 26 if is_pedal else 30)
     normal_style.border_width_left = 2
     normal_style.border_width_right = 2
     normal_style.border_width_top = 2
     normal_style.border_width_bottom = 2
-    normal_style.border_color = Color(0.56, 0.82, 1.0, 0.48)
+    normal_style.border_color = Color(0.20, 0.88, 0.72, 0.9) if action == "accelerate" else Color(1.0, 0.35, 0.25, 0.9) if action == "brake" else Color(0.56, 0.82, 1.0, 0.48)
     normal_style.shadow_color = Color(0.0, 0.025, 0.06, 0.55)
     normal_style.shadow_size = 12
     normal_style.shadow_offset = Vector2(0, 5)
     button.add_theme_stylebox_override("normal", normal_style)
-    var hover_style := _panel_style(Color(0.055, 0.22, 0.32, 0.94), 30)
+    var hover_style := _panel_style(Color(0.035, 0.25, 0.20, 0.98) if action == "accelerate" else Color(0.34, 0.075, 0.055, 0.98) if action == "brake" else Color(0.055, 0.22, 0.32, 0.94), 26 if is_pedal else 30)
     hover_style.border_color = Color(0.55, 0.88, 1.0, 0.78)
     button.add_theme_stylebox_override("hover", hover_style)
-    var pressed_style := _panel_style(Color(0.04, 0.43, 0.58, 0.98), 30)
+    var pressed_style := _panel_style(Color(0.02, 0.55, 0.38, 1.0) if action == "accelerate" else Color(0.72, 0.12, 0.08, 1.0) if action == "brake" else Color(0.04, 0.43, 0.58, 0.98), 26 if is_pedal else 30)
     pressed_style.shadow_size = 3
     button.add_theme_stylebox_override("pressed", pressed_style)
     button.anchor_left = 0.0 if left_side else 1.0
