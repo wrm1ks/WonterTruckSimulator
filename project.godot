@@ -7,7 +7,11 @@ run/main_scene="res://Scenes/Main.tscn"
 config/features=PackedStringArray("4.4", "Mobile")
 config/description="Winter truck driving prototype with landscape winter truck simulator with dispatcher phone orders."
 
+[application]
+run/max_fps=0
+
 [display]
+window/vsync/vsync_mode=0
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/handheld/orientation=0
