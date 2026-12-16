@@ -1,30 +1,27 @@
 # Winter Truck Simulator
 
-Android 3D truck-driving game set in a large winter region.
+A mobile 3D winter truck-driving prototype built with **Godot 4.4.1**.
 
-## Project direction
-- Unity 6 + Universal Render Pipeline (URP)
-- Android as the primary target
-- Winter forests and taiga as the main environment
-- One large city with the main base, plus two smaller cities with secondary bases
-- KamAZ-style truck, multiple trailers, delivery points, fuel and economy
-- Day/night cycle and winter weather
+## Current prototype
 
-## Current prototype scope
-This repository starts the Unity project foundation. The first playable milestone should contain:
-1. A small winter test area with a road and forest edge
-2. A controllable placeholder truck
-3. A main base and one delivery point
-4. Basic fuel consumption and delivery reward logic
+- Procedural snowy road and a large conifer forest.
+- Three simple depot areas and two small settlements.
+- Basic truck-and-trailer placeholder model.
+- Touch controls for steering, throttle and braking.
+- Basic fuel counter, delivery trigger and reward money.
+- Android APK export through GitHub Actions.
 
-High-detail vehicle models, finished environments, sounds and visual effects are content work that still needs to be added in the Unity Editor. This repository does not yet contain a finished game or an installable APK.
+## Build an Android APK
 
-## Open in Unity
-1. Install Unity Hub and a Unity 6 editor with Android Build Support.
-2. Clone this repository.
-3. In Unity Hub, choose **Add > Add project from disk** and select the repository folder.
-4. Let Unity resolve packages.
-5. In the Unity menu, choose **Winter Truck > Create Winter Prototype Scene**. This generates a basic test scene with a snowy road, placeholder forest, truck, base and delivery zone.
+1. Open the **Actions** tab in this repository.
+2. Select **Build Godot Android APK**.
+3. Press **Run workflow**.
+4. When the workflow completes, open the run and download the `WinterTruckSimulator-Android-APK` artifact.
 
-## Android build
-In Unity, install Android Build Support (SDK, NDK and OpenJDK), set Android as the active build platform, configure the application identifier and build the project. An APK cannot be produced from source files alone without the Unity Editor and the remaining scene/assets setup.
+The workflow uses Godot's headless editor/export templates and the Android SDK on a GitHub-hosted runner. No Unity account or local PC is required for the cloud build. The first run may take several minutes while tools are downloaded.
+
+## Important status
+
+This is an early greybox prototype, not a finished simulator. The truck, houses and forest are currently generated from simple 3D primitives. It does not yet contain a licensed KamAZ model, detailed cabin, high-quality environment textures, trailer selection, full economy, refuelling stations, day/night cycle or a finished large open-world map. Those are planned development tasks.
+
+The project uses Godot's MIT-licensed engine. Third-party assets, if added later, must have suitable licences.
