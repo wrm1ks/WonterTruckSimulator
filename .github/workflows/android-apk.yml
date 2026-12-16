@@ -76,10 +76,15 @@ jobs:
           export_debug: true
           verbose: true
 
+      - name: Verify exported APK location
+        run: |
+          find Build -maxdepth 5 -type f -printf '%p (%s bytes)\\n' || true
+          find . -type f -name '*.apk' -printf '%p (%s bytes)\\n'
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: WinterTruckSimulator-Android-APK
-          path: Build/Android/WinterTruckSimulator.apk
+          path: Build/Android/
           if-no-files-found: error
           retention-days: 14
