@@ -67,13 +67,13 @@ func _unhandled_input(event: InputEvent) -> void:
         var drag := event as InputEventScreenDrag
         if _is_camera_drag_allowed(drag.position, viewport_size):
             camera_yaw = clampf(camera_yaw - drag.relative.x * 0.16, -105.0, 105.0)
-            camera_pitch = clampf(camera_pitch - drag.relative.y * 0.10, -8.0, -48.0)
+            camera_pitch = clampf(camera_pitch - drag.relative.y * 0.10, -48.0, -8.0)
             camera.rotation_degrees = Vector3(camera_pitch, camera_yaw, 0)
     elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
         var motion := event as InputEventMouseMotion
         if _is_camera_drag_allowed(motion.position, viewport_size):
             camera_yaw = clampf(camera_yaw - motion.relative.x * 0.12, -105.0, 105.0)
-            camera_pitch = clampf(camera_pitch - motion.relative.y * 0.08, -8.0, -48.0)
+            camera_pitch = clampf(camera_pitch - motion.relative.y * 0.08, -48.0, -8.0)
             camera.rotation_degrees = Vector3(camera_pitch, camera_yaw, 0)
 
 func _is_camera_drag_allowed(point: Vector2, viewport_size: Vector2) -> bool:
@@ -86,8 +86,22 @@ func _physics_process(delta: float) -> void:
         return
     var throttle := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
     var steering := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
-    speed = move_toward(speed, throttle * 27.0 if fuel > 0.0 else 0.0, (12.0 if throttle != 0.0 else 6.0) * delta)
-    truck.rotate_y(-steering * delta * clampf(absf(speed) / 8.0, 0.0, 1.0) * 0.82)
+    var engine_force := 0.0
+    if fuel > 0.0 and throttle > 0.0:
+        engine_force = 10.5
+    elif throttle < 0.0:
+        engine_force = 22.0
+    if throttle > 0.0:
+        speed = move_toward(speed, 29.0, engine_force * delta)
+    elif throttle < 0.0:
+        speed = move_toward(speed, -5.0, engine_force * delta)
+    else:
+        speed = move_toward(speed, 0.0, 1.1 * delta)
+    var steering_authority := clampf(absf(speed) / 5.0, 0.0, 1.0)
+    truck.rotate_y(-steering * delta * steering_authority * 0.66)
+    truck_steer_visual = lerpf(truck_steer_visual, steering * steering_authority, delta * 3.5)
+    truck.rotation.z = lerpf(truck.rotation.z, -truck_steer_visual * 0.055, delta * 2.8)
+    truck.rotation.x = lerpf(truck.rotation.x, clampf(-speed * 0.0014, -0.035, 0.035), delta * 2.0)
     var forward := -truck.global_transform.basis.z
     truck.velocity.x = forward.x * speed
     truck.velocity.z = forward.z * speed
