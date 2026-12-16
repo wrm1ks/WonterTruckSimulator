@@ -51,6 +51,19 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Diagnose Godot Android export configuration
+        run: |
+          godot --version || true
+          test -f "$HOME/.android/debug.keystore"
+          test -d "$ANDROID_HOME"
+          test -x "$JAVA_HOME/bin/java"
+          java -version
+          ls -la "$ANDROID_HOME/build-tools/35.0.0"
+          ls -la "$HOME/.local/share/godot/export_templates" || true
 
       - name: Export Android APK
         uses: firebelley/godot-export@v8.0.0
