@@ -72,7 +72,7 @@ func _unhandled_input(event: InputEvent) -> void:
         if _is_camera_drag_allowed(drag.position, viewport_size):
             camera_yaw = clampf(camera_yaw - drag.relative.x * 0.16, -105.0, 105.0)
             camera_pitch = clampf(camera_pitch - drag.relative.y * 0.10, -48.0, -8.0)
-            camera.rotation_degrees = Vector3(camera_pitch, truck.rotation.y + deg_to_rad(camera_yaw), 0)
+            camera.rotation_degrees = Vector3(camera_pitch, rad_to_deg(truck.rotation.y) + camera_yaw, 0)
     elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
         var motion := event as InputEventMouseMotion
         if _is_camera_drag_allowed(motion.position, viewport_size):
@@ -450,7 +450,7 @@ func _make_truck() -> void:
     camera.name = "FollowCamera"
     camera.top_level = true
     camera.position = truck.global_position + Vector3(0, 7.8, 15.0)
-    camera.rotation_degrees = Vector3(camera_pitch, truck.rotation.y, 0)
+    camera.rotation_degrees = Vector3(camera_pitch, rad_to_deg(truck.rotation.y), 0)
     camera.fov = 72.0
     camera.current = true
     camera.far = 600.0
