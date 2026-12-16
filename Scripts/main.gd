@@ -1,7 +1,8 @@
 extends Node3D
 
 const ROAD_LENGTH := 1400.0
-const TREE_COUNT := 720
+const TREE_COUNT := 1050
+const UI_FONT := 20
 
 var truck: CharacterBody3D
 var camera: Camera3D
@@ -16,9 +17,13 @@ var rng := RandomNumberGenerator.new()
 var snow: StandardMaterial3D
 var asphalt: StandardMaterial3D
 var pine: StandardMaterial3D
+var pine_light: StandardMaterial3D
 var red: StandardMaterial3D
 var metal: StandardMaterial3D
 var dark: StandardMaterial3D
+var glass: StandardMaterial3D
+var gold: StandardMaterial3D
+var ui_layer: CanvasLayer
 
 func _ready() -> void:
     rng.seed = 24681357
@@ -33,102 +38,130 @@ func _ready() -> void:
     _make_truck()
     _make_delivery()
     _make_hud()
-    notice.text = "Зимний рейс начался. Следуй по дороге к пункту разгрузки."
+    notice.text = "ЗИМНИЙ РЕЙС  •  ДОСТАВЬ ГРУЗ НА БАЗУ"
 
 func _physics_process(delta: float) -> void:
     if truck == null:
         return
     var throttle := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
     var steering := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
-    speed = move_toward(speed, throttle * 24.0 if fuel > 0.0 else 0.0, (10.0 if throttle != 0.0 else 5.0) * delta)
-    truck.rotate_y(-steering * delta * clampf(absf(speed) / 8.0, 0.0, 1.0) * 0.75)
+    speed = move_toward(speed, throttle * 27.0 if fuel > 0.0 else 0.0, (12.0 if throttle != 0.0 else 6.0) * delta)
+    truck.rotate_y(-steering * delta * clampf(absf(speed) / 8.0, 0.0, 1.0) * 0.82)
     var forward := -truck.global_transform.basis.z
     truck.velocity.x = forward.x * speed
     truck.velocity.z = forward.z * speed
     truck.velocity.y -= 24.0 * delta
     truck.move_and_slide()
-    fuel = maxf(0.0, fuel - absf(speed) * delta * 0.00075)
+    fuel = maxf(0.0, fuel - absf(speed) * delta * 0.0007)
     if camera:
-        camera.position = camera.position.lerp(Vector3(0, 7.2, 13.5), delta * 2.0)
-    hud.text = "СКОРОСТЬ %03d км/ч     ТОПЛИВО %d%%     ДЕНЬГИ %d ₽" % [int(absf(speed) * 3.2), int(fuel), money]
+        camera.position = camera.position.lerp(Vector3(0, 7.8, 15.0), delta * 2.4)
+    if hud:
+        hud.text = "%03d  KM/H     •     ТОПЛИВО %d%%     •     %d ₽" % [int(absf(speed) * 3.2), int(fuel), money]
 
-func _mat(color: Color, roughness: float = 0.85) -> StandardMaterial3D:
+func _mat(color: Color, roughness: float = 0.85, metallic: float = 0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
     m.albedo_color = color
     m.roughness = roughness
+    m.metallic = metallic
     return m
 
 func _make_materials() -> void:
-    snow = _mat(Color(0.86, 0.92, 0.98), 0.95)
-    asphalt = _mat(Color(0.20, 0.25, 0.30), 0.9)
-    pine = _mat(Color(0.035, 0.16, 0.12))
-    red = _mat(Color(0.72, 0.12, 0.07), 0.5)
-    metal = _mat(Color(0.68, 0.75, 0.80), 0.55)
-    dark = _mat(Color(0.10, 0.15, 0.18))
+    snow = _mat(Color(0.88, 0.94, 1.0), 0.98)
+    asphalt = _mat(Color(0.105, 0.145, 0.19), 0.94)
+    pine = _mat(Color(0.018, 0.105, 0.082), 0.94)
+    pine_light = _mat(Color(0.055, 0.19, 0.15), 0.92)
+    red = _mat(Color(0.68, 0.075, 0.045), 0.42, 0.18)
+    metal = _mat(Color(0.58, 0.68, 0.76), 0.48, 0.35)
+    dark = _mat(Color(0.035, 0.055, 0.07), 0.62, 0.15)
+    glass = _mat(Color(0.055, 0.16, 0.22), 0.18, 0.25)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+    gold = _mat(Color(1.0, 0.66, 0.22), 0.35, 0.1)
 
 func _make_environment() -> void:
     var world := WorldEnvironment.new()
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     env.sky = Sky.new()
-    env.sky.sky_material = ProceduralSkyMaterial.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_top_color = Color(0.12, 0.25, 0.43)
+    sky_mat.sky_horizon_color = Color(0.72, 0.82, 0.91)
+    sky_mat.ground_bottom_color = Color(0.24, 0.31, 0.38)
+    sky_mat.ground_horizon_color = Color(0.74, 0.82, 0.89)
+    sky_mat.sun_angle_max = 18.0
+    env.sky.sky_material = sky_mat
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.72, 0.82, 0.94)
-    env.ambient_light_energy = 0.7
+    env.ambient_light_color = Color(0.72, 0.82, 0.96)
+    env.ambient_light_energy = 0.82
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.fog_enabled = true
-    env.fog_light_color = Color(0.76, 0.84, 0.92)
-    env.fog_density = 0.0018
+    env.fog_light_color = Color(0.73, 0.83, 0.94)
+    env.fog_density = 0.00125
+    env.fog_sky_affect = 0.7
     world.environment = env
     add_child(world)
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -28, 0)
-    sun.light_energy = 1.15
+    sun.rotation_degrees = Vector3(-42, -32, 0)
+    sun.light_color = Color(0.82, 0.9, 1.0)
+    sun.light_energy = 1.35
     sun.shadow_enabled = true
+    sun.directional_shadow_max_distance = 115.0
     add_child(sun)
 
 func _make_road() -> void:
-    _box("SnowField", Vector3(0, -0.65, -ROAD_LENGTH * 0.5), Vector3(260, 1, ROAD_LENGTH + 300), snow)
-    _box("WinterRoad", Vector3(0, -0.08, -ROAD_LENGTH * 0.5), Vector3(13, 0.22, ROAD_LENGTH + 80), asphalt)
-    _box("SnowEdgeL", Vector3(-7.3, -0.02, -ROAD_LENGTH * 0.5), Vector3(1.6, 0.16, ROAD_LENGTH + 80), snow)
-    _box("SnowEdgeR", Vector3(7.3, -0.02, -ROAD_LENGTH * 0.5), Vector3(1.6, 0.16, ROAD_LENGTH + 80), snow)
-    for z in range(0, int(ROAD_LENGTH), 24):
-        _visual_box("RoadMarker", Vector3(0, 0.045, -float(z)), Vector3(0.16, 0.025, 8), _mat(Color(0.82, 0.87, 0.9)))
+    _box("SnowField", Vector3(0, -0.75, -ROAD_LENGTH * 0.5), Vector3(270, 1.2, ROAD_LENGTH + 300), snow)
+    _box("WinterRoad", Vector3(0, -0.08, -ROAD_LENGTH * 0.5), Vector3(13.5, 0.22, ROAD_LENGTH + 80), asphalt)
+    _box("SnowShoulderL", Vector3(-8.2, -0.01, -ROAD_LENGTH * 0.5), Vector3(3.2, 0.42, ROAD_LENGTH + 80), snow)
+    _box("SnowShoulderR", Vector3(8.2, -0.01, -ROAD_LENGTH * 0.5), Vector3(3.2, 0.42, ROAD_LENGTH + 80), snow)
+    var line_mat := _mat(Color(0.75, 0.82, 0.88), 0.75)
+    for z in range(0, int(ROAD_LENGTH), 28):
+        _visual_box("RoadDash", Vector3(0, 0.045, -float(z)), Vector3(0.13, 0.025, 7), line_mat)
+    for side in [-1.0, 1.0]:
+        for z in range(0, int(ROAD_LENGTH), 90):
+            _visual_box("RoadReflector", Vector3(side * 6.25, 0.34, -float(z)), Vector3(0.16, 0.55, 0.16), gold)
 
 func _make_forest() -> void:
     var trunk_mesh := CylinderMesh.new()
-    trunk_mesh.top_radius = 0.16
-    trunk_mesh.bottom_radius = 0.25
-    trunk_mesh.height = 3.0
+    trunk_mesh.top_radius = 0.12
+    trunk_mesh.bottom_radius = 0.28
+    trunk_mesh.height = 3.6
     var crown_mesh := CylinderMesh.new()
     crown_mesh.top_radius = 0.0
-    crown_mesh.bottom_radius = 1.55
-    crown_mesh.height = 5.8
-    var trunks := MultiMesh.new()
-    trunks.transform_format = MultiMesh.TRANSFORM_3D
-    trunks.mesh = trunk_mesh
-    trunks.instance_count = TREE_COUNT
-    var crowns := MultiMesh.new()
-    crowns.transform_format = MultiMesh.TRANSFORM_3D
-    crowns.mesh = crown_mesh
-    crowns.instance_count = TREE_COUNT
+    crown_mesh.bottom_radius = 1.75
+    crown_mesh.height = 4.2
+    var crown_mesh_small := CylinderMesh.new()
+    crown_mesh_small.top_radius = 0.0
+    crown_mesh_small.bottom_radius = 1.28
+    crown_mesh_small.height = 3.5
+    var trunks := _new_multimesh(trunk_mesh, TREE_COUNT)
+    var crowns_low := _new_multimesh(crown_mesh, TREE_COUNT)
+    var crowns_high := _new_multimesh(crown_mesh_small, TREE_COUNT)
     for i in range(TREE_COUNT):
         var side := -1.0 if i % 2 == 0 else 1.0
-        var x := side * rng.randf_range(15.0, 112.0)
+        var x := side * rng.randf_range(15.0, 122.0)
         var z := -rng.randf_range(8.0, ROAD_LENGTH)
-        var s := rng.randf_range(0.72, 1.45)
-        var p := Vector3(x, 0.8, z)
+        var s := rng.randf_range(0.72, 1.55)
+        var p := Vector3(x, 0.6, z)
         var b := Basis().scaled(Vector3(s, s, s))
-        trunks.set_instance_transform(i, Transform3D(b, p + Vector3(0, 1.5 * s, 0)))
-        crowns.set_instance_transform(i, Transform3D(b, p + Vector3(0, 4.4 * s, 0)))
-    var ti := MultiMeshInstance3D.new()
-    ti.multimesh = trunks
-    ti.material_override = dark
-    add_child(ti)
-    var ci := MultiMeshInstance3D.new()
-    ci.multimesh = crowns
-    ci.material_override = pine
-    add_child(ci)
+        trunks.set_instance_transform(i, Transform3D(b, p + Vector3(0, 1.8 * s, 0)))
+        crowns_low.set_instance_transform(i, Transform3D(b, p + Vector3(0, 4.15 * s, 0)))
+        crowns_high.set_instance_transform(i, Transform3D(b, p + Vector3(0, 5.65 * s, 0)))
+    _add_multimesh(trunks, dark, "ForestTrunks")
+    _add_multimesh(crowns_low, pine, "ForestPinesLower")
+    _add_multimesh(crowns_high, pine_light, "ForestPinesUpper")
+
+func _new_multimesh(mesh: Mesh, count: int) -> MultiMesh:
+    var mm := MultiMesh.new()
+    mm.transform_format = MultiMesh.TRANSFORM_3D
+    mm.mesh = mesh
+    mm.instance_count = count
+    return mm
+
+func _add_multimesh(mm: MultiMesh, material: Material, node_name: String) -> void:
+    var instance := MultiMeshInstance3D.new()
+    instance.name = node_name
+    instance.multimesh = mm
+    instance.material_override = material
+    add_child(instance)
 
 func _make_settlements() -> void:
     _base(Vector3(25, 0, 8), "MAIN_BASE")
@@ -138,18 +171,21 @@ func _make_settlements() -> void:
     _base(Vector3(-30, 0, -1040), "BASE_3")
 
 func _base(p: Vector3, label: String) -> void:
-    _box(label + "_Yard", p + Vector3(0, -0.12, 0), Vector3(58, 0.25, 42), _mat(Color(0.72, 0.79, 0.84)))
-    _box(label + "_Warehouse", p + Vector3(17, 4, -12), Vector3(22, 8, 15), _mat(Color(0.35, 0.40, 0.44)))
+    _box(label + "_Yard", p + Vector3(0, -0.12, 0), Vector3(58, 0.25, 42), _mat(Color(0.67, 0.75, 0.81)))
+    _box(label + "_Warehouse", p + Vector3(17, 4, -12), Vector3(22, 8, 15), _mat(Color(0.24, 0.32, 0.4)))
     _box(label + "_Roof", p + Vector3(17, 8.4, -12), Vector3(23, 0.8, 16), snow)
     _box(label + "_Office", p + Vector3(-15, 2.5, -12), Vector3(12, 5, 10), metal)
+    _visual_box(label + "_Sign", p + Vector3(17, 6.5, -4.25), Vector3(8, 1.0, 0.16), red)
 
 func _town(p: Vector3, town_name: String) -> void:
     for i in range(8):
         var x := float(i % 4) * 15.0 - 24.0
         var z := float(i / 4) * -20.0
         var h := rng.randf_range(5.0, 9.0)
-        _box(town_name + "_House", p + Vector3(x, h * 0.5, z), Vector3(10, h, 11), _mat(Color(0.46, 0.51, 0.56)))
+        var wall := _mat(Color(0.34 + rng.randf() * 0.16, 0.4 + rng.randf() * 0.15, 0.47 + rng.randf() * 0.15))
+        _box(town_name + "_House", p + Vector3(x, h * 0.5, z), Vector3(10, h, 11), wall)
         _box(town_name + "_Roof", p + Vector3(x, h + 0.25, z), Vector3(11, 0.5, 12), snow)
+        _visual_box(town_name + "_Window", p + Vector3(x, 2.4, z + 5.58), Vector3(2.4, 1.6, 0.08), glass)
 
 func _make_truck() -> void:
     truck = CharacterBody3D.new()
@@ -158,30 +194,41 @@ func _make_truck() -> void:
     add_child(truck)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(2.7, 2.5, 6.5)
+    shape.size = Vector3(2.8, 2.8, 7.2)
     collision.shape = shape
     collision.position = Vector3(0, 0.25, 0)
     truck.add_child(collision)
-    _truck_box("Chassis", Vector3(0, -0.25, 0), Vector3(2.6, 0.65, 6.1), dark)
-    _truck_box("Cab", Vector3(0, 0.85, -1.75), Vector3(2.45, 1.75, 2.0), red)
-    _truck_box("Windshield", Vector3(0, 1.05, -2.78), Vector3(2.1, 1.1, 0.08), _mat(Color(0.15, 0.27, 0.34), 0.25))
-    _truck_box("Trailer", Vector3(0, 1.05, 3.9), Vector3(2.55, 2.7, 5.2), metal)
-    for x in [-1.25, 1.25]:
-        for z in [-2.0, 0.0, 2.0, 4.6]:
+    _truck_box("Chassis", Vector3(0, -0.3, 0.1), Vector3(2.65, 0.7, 6.5), dark)
+    _truck_box("FrontBumper", Vector3(0, -0.25, -3.55), Vector3(2.9, 0.32, 0.28), metal)
+    _truck_box("Cab", Vector3(0, 0.92, -1.9), Vector3(2.55, 1.95, 2.15), red)
+    _truck_box("CabRoof", Vector3(0, 1.98, -1.9), Vector3(2.58, 0.18, 2.2), metal)
+    _truck_box("Windshield", Vector3(0, 1.18, -3.0), Vector3(2.18, 1.18, 0.07), glass)
+    _truck_box("SideWindowL", Vector3(-1.29, 1.2, -1.95), Vector3(0.06, 1.05, 1.35), glass)
+    _truck_box("SideWindowR", Vector3(1.29, 1.2, -1.95), Vector3(0.06, 1.05, 1.35), glass)
+    _truck_box("Grille", Vector3(0, 0.35, -3.05), Vector3(1.25, 0.62, 0.08), dark)
+    _truck_box("Trailer", Vector3(0, 1.08, 4.15), Vector3(2.58, 2.85, 5.5), metal)
+    _truck_box("TrailerRoof", Vector3(0, 2.55, 4.15), Vector3(2.62, 0.12, 5.55), snow)
+    for side in [-1.0, 1.0]:
+        _truck_box("Headlight", Vector3(side * 0.91, 0.25, -3.12), Vector3(0.42, 0.3, 0.08), gold)
+        _truck_box("MirrorArm", Vector3(side * 1.43, 1.2, -2.55), Vector3(0.12, 0.12, 0.8), dark)
+        _truck_box("Mirror", Vector3(side * 1.52, 1.3, -2.9), Vector3(0.18, 0.42, 0.34), metal)
+        for z in [-2.0, 0.0, 2.2, 4.9]:
             var wheel := MeshInstance3D.new()
             var mesh := CylinderMesh.new()
-            mesh.top_radius = 0.55
-            mesh.bottom_radius = 0.55
-            mesh.height = 0.32
+            mesh.top_radius = 0.58
+            mesh.bottom_radius = 0.58
+            mesh.height = 0.38
             wheel.mesh = mesh
             wheel.material_override = dark
             wheel.rotation_degrees.z = 90
-            wheel.position = Vector3(x, -0.65, z)
+            wheel.position = Vector3(side * 1.35, -0.62, z)
             truck.add_child(wheel)
     camera = Camera3D.new()
-    camera.position = Vector3(0, 7.2, 13.5)
-    camera.rotation_degrees = Vector3(-18, 0, 0)
+    camera.position = Vector3(0, 7.8, 15.0)
+    camera.rotation_degrees = Vector3(-19, 0, 0)
+    camera.fov = 72.0
     camera.current = true
+    camera.far = 600.0
     truck.add_child(camera)
 
 func _truck_box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
@@ -207,7 +254,7 @@ func _spawn_delivery(z: float) -> void:
     delivery_area.add_child(cs)
     delivery_area.body_entered.connect(_on_delivery)
     add_child(delivery_area)
-    _visual_box("DeliveryMarker", Vector3(0, 0.12, z), Vector3(15, 0.15, 0.5), _mat(Color(0.95, 0.62, 0.12), 0.5))
+    _visual_box("DeliveryMarker", Vector3(0, 0.12, z), Vector3(15, 0.15, 0.5), gold)
 
 func _on_delivery(body: Node3D) -> void:
     if body != truck:
@@ -215,41 +262,81 @@ func _on_delivery(body: Node3D) -> void:
     deliveries += 1
     money += 750
     delivery_area.queue_free()
-    notice.text = "Груз доставлен! +750 ₽. Следующий пункт отмечен."
+    notice.text = "ГРУЗ ДОСТАВЛЕН  •  +750 ₽  •  СЛЕДУЮЩАЯ ТОЧКА ВПЕРЕДИ"
     _spawn_delivery(-210.0 - float(deliveries) * 260.0)
 
 func _make_hud() -> void:
-    var layer := CanvasLayer.new()
-    add_child(layer)
+    ui_layer = CanvasLayer.new()
+    add_child(ui_layer)
+    var top := PanelContainer.new()
+    top.anchor_left = 0.5
+    top.anchor_right = 0.5
+    top.offset_left = -300
+    top.offset_right = 300
+    top.offset_top = 18
+    top.offset_bottom = 76
+    top.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.075, 0.11, 0.82), 18))
+    ui_layer.add_child(top)
     hud = Label.new()
-    hud.position = Vector2(22, 18)
+    hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     hud.add_theme_font_size_override("font_size", 22)
-    hud.add_theme_color_override("font_color", Color(0.05, 0.09, 0.13))
-    hud.text = "СКОРОСТЬ 000 км/ч     ТОПЛИВО 100%     ДЕНЬГИ 2500 ₽"
-    layer.add_child(hud)
+    hud.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+    hud.text = "000 KM/H     •     ТОПЛИВО 100%     •     2500 ₽"
+    top.add_child(hud)
     notice = Label.new()
-    notice.position = Vector2(22, 58)
-    notice.add_theme_font_size_override("font_size", 17)
-    notice.add_theme_color_override("font_color", Color(0.08, 0.12, 0.16))
-    layer.add_child(notice)
-    _touch_button(layer, "◀", Vector2(28, -112), "steer_left", true)
-    _touch_button(layer, "▶", Vector2(126, -112), "steer_right", true)
-    _touch_button(layer, "ГАЗ", Vector2(-150, -120), "accelerate", false)
-    _touch_button(layer, "ТОРМОЗ", Vector2(-150, -56), "brake", false)
+    notice.anchor_left = 0.5
+    notice.anchor_right = 0.5
+    notice.offset_left = -330
+    notice.offset_right = 330
+    notice.offset_top = 88
+    notice.offset_bottom = 122
+    notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    notice.add_theme_font_size_override("font_size", 15)
+    notice.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+    ui_layer.add_child(notice)
+    _touch_button("◀", Vector2(34, -130), "steer_left", true, Vector2(92, 92))
+    _touch_button("▶", Vector2(142, -130), "steer_right", true, Vector2(92, 92))
+    _touch_button("▲", Vector2(-138, -144), "accelerate", false, Vector2(108, 108))
+    _touch_button("■", Vector2(-138, -58), "brake", false, Vector2(86, 66))
 
-func _touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String, left_side: bool) -> void:
+func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.corner_radius_top_left = radius
+    style.corner_radius_top_right = radius
+    style.corner_radius_bottom_left = radius
+    style.corner_radius_bottom_right = radius
+    style.border_width_left = 1
+    style.border_width_right = 1
+    style.border_width_top = 1
+    style.border_width_bottom = 1
+    style.border_color = Color(0.65, 0.82, 1.0, 0.25)
+    style.content_margin_left = 14
+    style.content_margin_right = 14
+    style.content_margin_top = 8
+    style.content_margin_bottom = 8
+    return style
+
+func _touch_button(caption: String, offset: Vector2, action: String, left_side: bool, button_size: Vector2) -> void:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size = Vector2(88, 72)
-    button.add_theme_font_size_override("font_size", 20)
+    button.custom_minimum_size = button_size
+    button.add_theme_font_size_override("font_size", 30 if caption != "ТОРМОЗ" else 17)
+    button.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_stylebox_override("normal", _panel_style(Color(0.035, 0.12, 0.19, 0.72), 24))
+    button.add_theme_stylebox_override("hover", _panel_style(Color(0.08, 0.24, 0.34, 0.88), 24))
+    button.add_theme_stylebox_override("pressed", _panel_style(Color(0.08, 0.42, 0.58, 0.96), 24))
     button.anchor_left = 0.0 if left_side else 1.0
     button.anchor_right = 0.0 if left_side else 1.0
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
     button.position = offset
+    button.focus_mode = Control.FOCUS_NONE
     button.button_down.connect(func(): Input.action_press(action))
     button.button_up.connect(func(): Input.action_release(action))
-    layer.add_child(button)
+    ui_layer.add_child(button)
 
 func _box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
     var body := StaticBody3D.new()
@@ -277,5 +364,3 @@ func _visual_box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
     mi.position = p
     mi.name = n
     add_child(mi)
-
-# CI trigger: run the Android export workflow after the Godot project update.
