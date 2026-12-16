@@ -36,6 +36,7 @@ var active_order: int = -1
 var camera_yaw := 0.0
 var camera_pitch := -19.0
 var truck_steer_visual := 0.0
+var rolling_wheels: Array[Node3D] = []
 var speed_gauge: Control
 
 const ORDERS := [
@@ -107,6 +108,9 @@ func _physics_process(delta: float) -> void:
     truck.velocity.z = forward.z * speed
     truck.velocity.y -= 24.0 * delta
     truck.move_and_slide()
+    for wheel in rolling_wheels:
+        if is_instance_valid(wheel):
+            wheel.rotate_x(-speed * delta / 0.61)
     fuel = maxf(0.0, fuel - absf(speed) * delta * 0.0007)
     if speed_value:
         speed_value.text = "%03d" % int(absf(speed) * 3.2)
@@ -334,8 +338,20 @@ func _make_truck() -> void:
             _truck_box("BedStake", Vector3(side * 1.18, 0.9, z), Vector3(0.12, 1.1, 0.12), metal)
     for z in [-2.0, 0.8, 2.05]:
         for side in [-1.0, 1.0]:
-            _truck_cylinder("Tyre", Vector3(side * 1.37, -0.62, z), 0.61, 0.38, dark, 90.0)
+            var tyre := _truck_cylinder("Tyre", Vector3(side * 1.37, -0.62, z), 0.61, 0.38, dark, 90.0)
+            rolling_wheels.append(tyre)
             _truck_cylinder("SteelWheelRim", Vector3(side * 1.58, -0.62, z), 0.31, 0.04, metal, 90.0)
+            var wheel_arch := MeshInstance3D.new()
+            var arch_mesh := TorusMesh.new()
+            arch_mesh.inner_radius = 0.68
+            arch_mesh.outer_radius = 0.76
+            arch_mesh.rings = 20
+            arch_mesh.ring_segments = 12
+            wheel_arch.mesh = arch_mesh
+            wheel_arch.material_override = dark
+            wheel_arch.position = Vector3(side * 1.28, -0.62, z)
+            wheel_arch.rotation_degrees.y = 90.0
+            truck.add_child(wheel_arch)
             _truck_cylinder("HubCap", Vector3(side * 1.61, -0.62, z), 0.13, 0.05, gold, 90.0)
             for lug in range(8):
                 var angle := TAU * float(lug) / 8.0
@@ -395,7 +411,7 @@ func _make_truck() -> void:
     camera.far = 600.0
     truck.add_child(camera)
 
-func _truck_cylinder(n: String, p: Vector3, radius: float, height: float, material: Material, rotation_z: float = 0.0) -> void:
+func _truck_cylinder(n: String, p: Vector3, radius: float, height: float, material: Material, rotation_z: float = 0.0) -> MeshInstance3D:
     var node := MeshInstance3D.new()
     var mesh := CylinderMesh.new()
     mesh.top_radius = radius
@@ -408,6 +424,7 @@ func _truck_cylinder(n: String, p: Vector3, radius: float, height: float, materi
     node.rotation_degrees.z = rotation_z
     node.name = n
     truck.add_child(node)
+    return node
 
 func _truck_sphere(n: String, p: Vector3, scale_value: Vector3, material: Material) -> void:
     var node := MeshInstance3D.new()
