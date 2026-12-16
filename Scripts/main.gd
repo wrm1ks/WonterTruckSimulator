@@ -208,60 +208,123 @@ func _town(p: Vector3, town_name: String) -> void:
 
 func _make_truck() -> void:
     truck = CharacterBody3D.new()
-    truck.name = "PlayerTruck"
+    truck.name = "PlayerTruck_KAMAZ_5320"
     truck.position = Vector3(12.0, 1.0, 15.0)
     add_child(truck)
+
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(2.8, 2.8, 5.9)
+    shape.size = Vector3(2.85, 3.15, 6.25)
     collision.shape = shape
-    collision.position = Vector3(0, 0.25, 0)
+    collision.position = Vector3(0, 0.25, -0.05)
     truck.add_child(collision)
-    _truck_box("Chassis", Vector3(0, -0.3, 0.1), Vector3(2.65, 0.7, 5.9), dark)
-    _truck_box("CargoPlatform", Vector3(0, 0.18, 1.55), Vector3(2.48, 0.18, 2.55), metal)
-    _truck_box("FuelTankL", Vector3(-1.18, -0.05, 0.45), Vector3(0.42, 0.62, 1.05), metal)
-    _truck_box("FuelTankR", Vector3(1.18, -0.05, 0.45), Vector3(0.42, 0.62, 1.05), metal)
-    _truck_box("Exhaust", Vector3(1.12, 1.0, 0.65), Vector3(0.16, 1.7, 0.16), dark)
-    _truck_box("ExhaustTop", Vector3(1.12, 1.88, 0.65), Vector3(0.28, 0.12, 0.28), metal)
-    _truck_box("StepL", Vector3(-1.25, -0.42, -1.55), Vector3(0.5, 0.12, 0.8), metal)
-    _truck_box("StepR", Vector3(1.25, -0.42, -1.55), Vector3(0.5, 0.12, 0.8), metal)
-    _truck_box("FrontBumper", Vector3(0, -0.25, -3.55), Vector3(2.9, 0.32, 0.28), metal)
-    _truck_box("Cab", Vector3(0, 0.92, -1.9), Vector3(2.55, 1.95, 2.15), red)
-    _truck_box("CabRoof", Vector3(0, 1.98, -1.9), Vector3(2.58, 0.18, 2.2), metal)
-    _truck_box("Windshield", Vector3(0, 1.18, -3.0), Vector3(2.18, 1.18, 0.07), glass)
-    _truck_box("SideWindowL", Vector3(-1.29, 1.2, -1.95), Vector3(0.06, 1.05, 1.35), glass)
-    _truck_box("SideWindowR", Vector3(1.29, 1.2, -1.95), Vector3(0.06, 1.05, 1.35), glass)
-    _truck_box("Grille", Vector3(0, 0.35, -3.05), Vector3(1.25, 0.62, 0.08), dark)
-    _truck_box("GrilleBar1", Vector3(0, 0.58, -3.105), Vector3(1.08, 0.055, 0.035), metal)
-    _truck_box("GrilleBar2", Vector3(0, 0.40, -3.105), Vector3(1.08, 0.055, 0.035), metal)
-    _truck_box("GrilleBar3", Vector3(0, 0.22, -3.105), Vector3(1.08, 0.055, 0.035), metal)
-    _truck_box("FrontFenderL", Vector3(-1.24, 0.05, -2.05), Vector3(0.24, 0.22, 1.45), red)
-    _truck_box("FrontFenderR", Vector3(1.24, 0.05, -2.05), Vector3(0.24, 0.22, 1.45), red)
+
+    # Ladder chassis, cross-members and drivetrain.
+    _truck_box("MainChassis", Vector3(0, -0.42, 0.05), Vector3(1.12, 0.42, 6.0), dark)
+    for z in [-2.25, -0.85, 0.75, 2.15]:
+        _truck_box("ChassisCrossmember", Vector3(0, -0.43, z), Vector3(2.35, 0.16, 0.18), metal)
+    _truck_box("FrontAxle", Vector3(0, -0.72, -2.0), Vector3(2.55, 0.18, 0.22), metal)
+    _truck_box("RearAxle", Vector3(0, -0.72, 1.65), Vector3(2.65, 0.2, 0.24), metal)
+    _truck_box("DriveShaft", Vector3(0, -0.48, 0.15), Vector3(0.16, 0.16, 2.2), metal)
+
+    # Engine bay and classic 5320 cab silhouette.
+    _truck_box("EngineHood", Vector3(0, 0.12, -2.72), Vector3(2.38, 0.5, 0.72), red)
+    _truck_box("CabLower", Vector3(0, 0.43, -1.78), Vector3(2.52, 1.02, 2.1), red)
+    _truck_box("CabRoof", Vector3(0, 2.12, -1.78), Vector3(2.58, 0.2, 2.18), red)
+    _truck_box("CabRearWall", Vector3(0, 1.34, -0.68), Vector3(2.48, 1.48, 0.12), red)
+    _truck_box("WindshieldGlass", Vector3(0, 1.48, -2.845), Vector3(2.18, 1.02, 0.035), glass)
+    _truck_box("WindshieldRubberTop", Vector3(0, 2.02, -2.87), Vector3(2.26, 0.07, 0.06), dark)
+    _truck_box("WindshieldRubberBottom", Vector3(0, 0.94, -2.87), Vector3(2.26, 0.07, 0.06), dark)
+    _truck_box("DoorLeft", Vector3(-1.265, 0.94, -1.75), Vector3(0.07, 1.05, 1.78), red)
+    _truck_box("DoorRight", Vector3(1.265, 0.94, -1.75), Vector3(0.07, 1.05, 1.78), red)
+    _truck_box("SideGlassLeft", Vector3(-1.305, 1.62, -1.76), Vector3(0.025, 0.76, 1.48), glass)
+    _truck_box("SideGlassRight", Vector3(1.305, 1.62, -1.76), Vector3(0.025, 0.76, 1.48), glass)
+    _truck_box("VentWindowLeft", Vector3(-1.31, 1.62, -2.55), Vector3(0.03, 0.72, 0.32), glass)
+    _truck_box("VentWindowRight", Vector3(1.31, 1.62, -2.55), Vector3(0.03, 0.72, 0.32), glass)
+
+    # Front fascia, grille, lamps and bumper.
+    _truck_box("FrontPanel", Vector3(0, 0.42, -3.13), Vector3(2.48, 0.8, 0.12), red)
+    _truck_box("GrilleInset", Vector3(0, 0.45, -3.205), Vector3(1.05, 0.54, 0.035), dark)
+    for y in [0.23, 0.36, 0.49, 0.62, 0.75]:
+        _truck_box("GrilleSlat", Vector3(0, y, -3.23), Vector3(0.96, 0.035, 0.035), metal)
+    _truck_box("FrontBumper", Vector3(0, -0.12, -3.34), Vector3(2.86, 0.32, 0.28), metal)
+    _truck_box("BumperStep", Vector3(0, 0.07, -3.38), Vector3(1.35, 0.07, 0.22), dark)
     for side in [-1.0, 1.0]:
-        _truck_box("Headlight", Vector3(side * 0.91, 0.25, -3.12), Vector3(0.42, 0.3, 0.08), gold)
-        _truck_box("MirrorArm", Vector3(side * 1.43, 1.2, -2.55), Vector3(0.12, 0.12, 0.8), dark)
-        _truck_box("Mirror", Vector3(side * 1.52, 1.3, -2.9), Vector3(0.18, 0.42, 0.34), metal)
-        for z in [-2.0, 0.75, 2.15]:
-            var wheel := MeshInstance3D.new()
-            var mesh := CylinderMesh.new()
-            mesh.top_radius = 0.58
-            mesh.bottom_radius = 0.58
-            mesh.height = 0.42
-            wheel.mesh = mesh
-            wheel.material_override = dark
-            wheel.rotation_degrees.z = 90
-            wheel.position = Vector3(side * 1.35, -0.62, z)
-            truck.add_child(wheel)
-            var rim := MeshInstance3D.new()
-            var rim_mesh := CylinderMesh.new()
-            rim_mesh.top_radius = 0.29
-            rim_mesh.bottom_radius = 0.29
-            rim_mesh.height = 0.44
-            rim.mesh = rim_mesh
-            rim.material_override = metal
-            rim.rotation_degrees.z = 90
-            rim.position = Vector3(side * 1.38, -0.62, z)
-            truck.add_child(rim)
+        _truck_box("HeadlampHousing", Vector3(side * 0.91, 0.42, -3.22), Vector3(0.52, 0.42, 0.1), dark)
+        _truck_box("HeadlampLens", Vector3(side * 0.91, 0.43, -3.28), Vector3(0.4, 0.29, 0.035), gold)
+        _truck_box("Indicator", Vector3(side * 1.18, 0.34, -3.25), Vector3(0.13, 0.16, 0.04), gold)
+        _truck_box("WheelArchLeft" if side < 0 else "WheelArchRight", Vector3(side * 1.24, 0.02, -2.0), Vector3(0.16, 0.48, 1.55), dark)
+        _truck_box("DoorHandle", Vector3(side * 1.35, 1.08, -1.35), Vector3(0.05, 0.08, 0.25), metal)
+        _truck_box("MirrorArm", Vector3(side * 1.48, 1.42, -2.52), Vector3(0.1, 0.1, 0.78), dark)
+        _truck_box("MirrorHousing", Vector3(side * 1.55, 1.55, -2.91), Vector3(0.18, 0.42, 0.34), dark)
+        _truck_box("MirrorGlass", Vector3(side * 1.65, 1.55, -2.91), Vector3(0.025, 0.32, 0.24), metal)
+        _truck_box("StepBracket", Vector3(side * 1.27, -0.37, -1.2), Vector3(0.14, 0.12, 0.55), dark)
+        _truck_box("CabStep", Vector3(side * 1.35, -0.48, -1.2), Vector3(0.48, 0.12, 0.72), metal)
+        _truck_box("FuelTank", Vector3(side * 1.17, -0.12, 0.55), Vector3(0.38, 0.56, 1.0), metal)
+        _truck_cylinder("FuelTankCap", Vector3(side * 1.18, 0.19, 0.55), 0.11, 0.04, gold)
+
+    # Flatbed deck, headboard and realistic wooden side rails.
+    _truck_box("CargoDeck", Vector3(0, 0.18, 1.65), Vector3(2.5, 0.16, 2.55), metal)
+    _truck_box("CargoHeadboard", Vector3(0, 0.85, 0.25), Vector3(2.42, 1.18, 0.12), dark)
+    for side in [-1.0, 1.0]:
+        _truck_box("BedSideRail", Vector3(side * 1.19, 0.62, 1.72), Vector3(0.09, 0.75, 2.55), red)
+        for z in [0.65, 1.45, 2.25]:
+            _truck_box("BedStake", Vector3(side * 1.18, 0.9, z), Vector3(0.12, 1.1, 0.12), metal)
+    for z in [-2.0, 0.8, 2.05]:
+        for side in [-1.0, 1.0]:
+            _truck_cylinder("Tyre", Vector3(side * 1.37, -0.62, z), 0.61, 0.38, dark, 90.0)
+            _truck_cylinder("SteelWheelRim", Vector3(side * 1.58, -0.62, z), 0.31, 0.04, metal, 90.0)
+            _truck_cylinder("HubCap", Vector3(side * 1.61, -0.62, z), 0.13, 0.05, gold, 90.0)
+            for lug in range(8):
+                var angle := TAU * float(lug) / 8.0
+                _truck_sphere("WheelNut", Vector3(side * 1.64, -0.62 + sin(angle) * 0.22, z + cos(angle) * 0.22), Vector3(0.045, 0.045, 0.045), metal)
+
+    # Exhaust stack, air intake, mudguards, rear lights and tow gear.
+    _truck_cylinder("ExhaustPipe", Vector3(1.1, 1.02, 0.35), 0.09, 1.55, dark)
+    _truck_cylinder("ExhaustTop", Vector3(1.1, 1.82, 0.35), 0.14, 0.12, metal)
+    _truck_cylinder("AirIntake", Vector3(-1.05, 1.28, 0.05), 0.12, 1.25, dark)
+    _truck_box("RearBumper", Vector3(0, -0.12, 3.05), Vector3(2.7, 0.22, 0.22), metal)
+    _truck_box("RearTowHook", Vector3(0, -0.36, 3.16), Vector3(0.34, 0.28, 0.25), dark)
+    for side in [-1.0, 1.0]:
+        _truck_box("RearLamp", Vector3(side * 1.08, 0.12, 3.02), Vector3(0.22, 0.42, 0.08), red)
+        _truck_box("Mudflap", Vector3(side * 1.36, -0.55, 2.3), Vector3(0.08, 0.75, 0.55), dark)
+
+    # Cab interior: seats, dashboard, wheel, gear lever and door trim.
+    var cabin_dark := _mat(Color(0.075, 0.095, 0.105), 0.92)
+    var upholstery := _mat(Color(0.19, 0.22, 0.23), 0.96)
+    var dashboard_mat := _mat(Color(0.09, 0.12, 0.13), 0.82)
+    _truck_box("Dashboard", Vector3(0, 0.92, -2.48), Vector3(2.18, 0.34, 0.55), dashboard_mat)
+    _truck_box("InstrumentCluster", Vector3(0, 1.16, -2.48), Vector3(0.82, 0.2, 0.12), dark)
+    for gauge_x in [-0.27, 0.0, 0.27]:
+        _truck_cylinder("GaugeDial", Vector3(gauge_x, 1.17, -2.405), 0.085, 0.025, metal, 90.0)
+    _truck_box("DashboardGlovebox", Vector3(0.7, 0.89, -2.46), Vector3(0.62, 0.2, 0.06), cabin_dark)
+    for side in [-1.0, 1.0]:
+        _truck_box("SeatBase", Vector3(side * 0.58, 0.65, -1.35), Vector3(0.72, 0.18, 0.78), dark)
+        _truck_box("SeatCushion", Vector3(side * 0.58, 0.79, -1.42), Vector3(0.68, 0.18, 0.68), upholstery)
+        _truck_box("SeatBack", Vector3(side * 0.58, 1.18, -1.08), Vector3(0.68, 0.78, 0.2), upholstery)
+        _truck_box("SeatHeadrest", Vector3(side * 0.58, 1.66, -1.08), Vector3(0.42, 0.22, 0.18), dark)
+        _truck_box("DoorArmrest", Vector3(side * 1.22, 0.82, -1.55), Vector3(0.12, 0.12, 0.78), cabin_dark)
+        _truck_box("DoorPocket", Vector3(side * 1.22, 0.48, -1.6), Vector3(0.1, 0.22, 0.6), dark)
+    _truck_cylinder("SteeringColumn", Vector3(-0.58, 1.02, -2.05), 0.07, 0.48, metal, 90.0)
+    var steering := MeshInstance3D.new()
+    var steering_mesh := TorusMesh.new()
+    steering_mesh.inner_radius = 0.27
+    steering_mesh.outer_radius = 0.32
+    steering_mesh.rings = 16
+    steering_mesh.ring_segments = 12
+    steering.mesh = steering_mesh
+    steering.material_override = dark
+    steering.position = Vector3(-0.58, 1.27, -2.13)
+    steering.rotation_degrees.x = 68
+    truck.add_child(steering)
+    _truck_box("SteeringSpoke", Vector3(-0.58, 1.27, -2.13), Vector3(0.06, 0.38, 0.06), metal)
+    _truck_cylinder("GearLever", Vector3(0.08, 0.84, -1.82), 0.035, 0.48, metal)
+    _truck_sphere("GearKnob", Vector3(0.08, 1.1, -1.82), Vector3(0.12, 0.12, 0.12), dark)
+    _truck_box("FloorMat", Vector3(0, 0.35, -1.9), Vector3(1.8, 0.08, 1.1), cabin_dark)
+    _truck_box("SunVisor", Vector3(0, 2.0, -2.68), Vector3(1.9, 0.08, 0.16), dark)
+    _truck_box("WiperLeft", Vector3(-0.52, 0.99, -2.91), Vector3(0.78, 0.035, 0.035), dark)
+    _truck_box("WiperRight", Vector3(0.52, 0.99, -2.91), Vector3(0.78, 0.035, 0.035), dark)
+
     camera = Camera3D.new()
     camera.position = Vector3(0, 7.8, 15.0)
     camera.rotation_degrees = Vector3(-19, 0, 0)
@@ -269,6 +332,32 @@ func _make_truck() -> void:
     camera.current = true
     camera.far = 600.0
     truck.add_child(camera)
+
+func _truck_cylinder(n: String, p: Vector3, radius: float, height: float, material: Material, rotation_z: float = 0.0) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    mesh.radial_segments = 20
+    node.mesh = mesh
+    node.material_override = material
+    node.position = p
+    node.rotation_degrees.z = rotation_z
+    node.name = n
+    truck.add_child(node)
+
+func _truck_sphere(n: String, p: Vector3, scale_value: Vector3, material: Material) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.5
+    mesh.height = 1.0
+    node.mesh = mesh
+    node.scale = scale_value
+    node.material_override = material
+    node.position = p
+    node.name = n
+    truck.add_child(node)
 
 func _truck_box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
     var mi := MeshInstance3D.new()
