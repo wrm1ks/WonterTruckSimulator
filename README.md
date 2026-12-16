@@ -23,7 +23,8 @@ High-detail vehicle models, finished environments, sounds and visual effects are
 1. Install Unity Hub and a Unity 6 editor with Android Build Support.
 2. Clone this repository.
 3. In Unity Hub, choose **Add > Add project from disk** and select the repository folder.
-4. Let Unity resolve packages, then create the first scene in `Assets/Scenes`.
+4. Let Unity resolve packages.
+5. In the Unity menu, choose **Winter Truck > Create Winter Prototype Scene**. This generates a basic test scene with a snowy road, placeholder forest, truck, base and delivery zone.
 
 ## Android build
 In Unity, install Android Build Support (SDK, NDK and OpenJDK), set Android as the active build platform, configure the application identifier and build the project. An APK cannot be produced from source files alone without the Unity Editor and the remaining scene/assets setup.
