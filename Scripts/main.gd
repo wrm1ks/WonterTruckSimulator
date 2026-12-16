@@ -277,3 +277,5 @@ func _visual_box(n: String, p: Vector3, s: Vector3, material: Material) -> void:
     mi.position = p
     mi.name = n
     add_child(mi)
+
+# CI trigger: run the Android export workflow after the Godot project update.
